@@ -1,0 +1,20 @@
+# Шаблон: скопируйте в server.local.properties и укажите свои параметры.
+server.host=127.0.0.1
+server.port=9090
+db.url=jdbc:postgresql://localhost:5432/crm_db
+db.username=crm_user
+db.password=
+db.driver=org.postgresql.Driver
+# Пул соединений и параметры Hibernate используются PersistenceConfig.
+db.pool.maximumSize=10
+hibernate.show_sql=false
+hibernate.hbm2ddl.auto=validate
+# Остальные параметры зарезервированы, их обработка ещё не реализована.
+jwt.privateKeyPath=
+jwt.publicKeyPath=
+jwt.expirationSeconds=3600
+session.expirationSeconds=3600
+server.threadPool.coreSize=4
+server.threadPool.maximumSize=16
+server.socket.readTimeoutMillis=30000
+server.socket.acceptTimeoutMillis=1000

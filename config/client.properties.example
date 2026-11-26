@@ -1,0 +1,5 @@
+# Шаблон; автоматическая загрузка пока не реализована.
+server.host=127.0.0.1
+server.port=9090
+client.socket.connectTimeoutMillis=5000
+client.socket.readTimeoutMillis=30000
