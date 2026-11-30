@@ -1,23 +1,34 @@
 package core.routeTree;
 
-import config.PathVariableProcessorRegistry;
-import core.model.*;
-import core.model.ParamData;
-import core.processors.PathVariableProcessor;
-import core.processors.StandardPathVariableProcessor;
+import core.model.NodeKey;
+import core.model.RouteKey;
+import core.model.Payload;
+import core.model.MatchResult;
+import core.model.HandlerMethod;
+import core.model.TransitionResult;
+import exceptions.RequestProcessException;
 
 import java.util.Map;
 
 public class RouteMatcher {
-    private MatchResult matchResult;
-
     public MatchResult match(Map.Entry<NodeKey, Payload> routeTree, RouteKey routeKey) {
         String[] segments = routeKey.path().split("/");
-        MatchResult result = new MatchResult();
+        Map.Entry<NodeKey, Payload> parent = routeTree;
 
-        for (String segment : segments) {
+        MatchResult matchResult = new MatchResult();
 
-        }
+        for (String segment : segments)
+            parent = resolveSegment(
+                    segment,
+                    parent,
+                    matchResult
+            );
+
+        HandlerMethod handlerMethod = parent.getValue().endPoints().get(routeKey.method());
+
+        matchResult.setHandler(handlerMethod);
+
+        return matchResult;
     }
 
     //employee/{id}/project/{id} GET
@@ -31,15 +42,19 @@ public class RouteMatcher {
             Map.Entry<NodeKey, Payload> parent,
             MatchResult collected
     ) {
-        Payload found = parent.getValue().transition().goToStatic(segment);
+        TransitionResult found = parent.getValue().transition().goTo(segment);
 
-        if (found == null) {
+        if (found == null)
+            throw RequestProcessException.notFound("Переданный в запросе маршрут не найден");
 
-        }
+        Map.Entry<NodeKey, Payload> child = found.foundChild();
 
-        return return Map.entry(
-                necKey,
-                necPayload
-        );
+        if (found.parseResult() != null)
+            collected.getParams().put(
+                    child.getKey().getSegment(),
+                    found.parseResult()
+            );
+
+        return child;
     }
 }

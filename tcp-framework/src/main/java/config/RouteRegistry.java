@@ -8,10 +8,10 @@ import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 
-public class RouteContext {
+public class RouteRegistry {
     private static final Map<RouteKey, HandlerMethod> routes = new HashMap<>();
 
-    public static void addToContext(
+    public static void register(
             Object bean,
             Method method
     ) {
@@ -25,5 +25,5 @@ public class RouteContext {
         );
     }
 
-    public static Map<RouteKey, HandlerMethod> allRoutes() { return new HashMap<>(routes); }
+    public static Map<RouteKey, HandlerMethod> getRoutes() { return new HashMap<>(routes); }
 }

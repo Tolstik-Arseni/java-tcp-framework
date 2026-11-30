@@ -11,9 +11,7 @@ public class RequestProcessException extends RuntimeException {
     private String description;
 
     public RequestProcessException(String message, Throwable cause) {
-        super(message, cause);
-        code = 503;
-        description = "Internal framework error";
+        this(message, cause, 503, "Internal framework error");
     }
 
     public RequestProcessException(
@@ -74,6 +72,9 @@ public class RequestProcessException extends RuntimeException {
         return detailedInfo.toString();
     }
 
+    public static RequestProcessException notFound(String message) {
+        return new RequestProcessException(message, null, 404, "Not foud resource");
+    }
 
     @Override
     public String toString() {

@@ -7,6 +7,8 @@ import exceptions.RouteProcessException;
 public class ParamSegmentProcessingStrategy implements SegmentProcessingStrategy {
     @Override
     public NodeKey process(String rawPrefix) throws RouteProcessException {
+        // ПЕРЕРАБОАТЬ ПОЛНОСТЬЮ В СООТВЕТСВИИ С ТЕКУЩЕЙ РЕАЛИЗАЦИЕЙ маршрутизации, resolve переменных и прочего
+
         if (rawPrefix.isBlank() ||
                 !rawPrefix.matches("\\{(?=(?:(?!\\})[^:])*:?(?:(?!\\})[^:])*\\})(?:(?!\\})\\S){3,}\\}")
         ) throw new RouteProcessException("");

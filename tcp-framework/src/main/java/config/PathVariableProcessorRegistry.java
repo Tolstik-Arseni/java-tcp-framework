@@ -9,29 +9,34 @@ import java.util.Map;
 import java.util.Objects;
 
 public class PathVariableProcessorRegistry {
-    private static final Map<Class<? extends PathVariableProcessor>, PathVariableProcessor> processors = new HashMap<>();
+    private static final Map<Class<?>, PathVariableProcessor> processors = new HashMap<>();
 
-    public static void register(Class<? extends PathVariableProcessor> clazz) throws PathVariableProcessingException {
-        validProcessorClass(clazz);
+    public static void register(
+            Class<?> targetType,
+            Class<? extends PathVariableProcessor> classProcessor
+    ) throws PathVariableProcessingException {
+        validData(
+                targetType,
+                classProcessor
+        );
 
-        if (processors.containsKey(clazz)) return;
+        if (processors.containsKey(targetType)) return;
 
         PathVariableProcessor processorObj;
 
         try {
-            processorObj = clazz.getDeclaredConstructor().newInstance();
+            processorObj = classProcessor.getDeclaredConstructor().newInstance();
         } catch (Exception e) {
             throw new PathVariableProcessingException("Проверьте наличие в классе обработчике параметров пути : 1. конструктора без параметров 2. доступность конструктора", e);
         }
 
         processors.put(
-                clazz,
+                targetType,
                 processorObj
         );
     }
 
-
-    public static PathVariableProcessor getProcessor(Class<? extends PathVariableProcessor> clazz) {
+    public static PathVariableProcessor getProcessor(Class<?> clazz) {
         Objects.requireNonNull(clazz);
 
         return processors.get(clazz);
@@ -41,8 +46,13 @@ public class PathVariableProcessorRegistry {
         return processors.containsKey(clazz);
     }
 
-    public static boolean isAbstractClass(Class<?> clazz) {
-        return Modifier.isAbstract(clazz.getModifiers()) && !clazz.isInterface();
+
+    private static void validData(
+            Class<?> targetType,
+            Class<? extends PathVariableProcessor> classProcessor
+    ) {
+        Objects.requireNonNull(targetType);
+        validProcessorClass(classProcessor);
     }
 
     private static void validProcessorClass(Class<? extends PathVariableProcessor> clazz) {
@@ -50,5 +60,9 @@ public class PathVariableProcessorRegistry {
 
         if (isAbstractClass(clazz))
             throw new PathVariableProcessingException("Класс обработчик не может быть объявлен как абстрактный или как интерфейс");
+    }
+
+    public static boolean isAbstractClass(Class<?> clazz) {
+        return Modifier.isAbstract(clazz.getModifiers()) && !clazz.isInterface();
     }
 }

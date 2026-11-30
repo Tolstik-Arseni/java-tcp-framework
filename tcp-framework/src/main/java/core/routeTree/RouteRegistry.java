@@ -1,6 +1,5 @@
 package core.routeTree;
 
-import config.PathVariableProcessorRegistry;
 import core.model.*;
 
 import core.processors.PathVariableProcessor;
@@ -14,10 +13,10 @@ import java.util.EnumMap;
 import java.util.Map;
 
 @Getter
-public class RouteTreeBuilder {
+public class RouteRegistry {
     private final Map.Entry<NodeKey, Payload> top;
 
-    public RouteTreeBuilder() {
+    public RouteRegistry() {
         top = Map.entry(
                 new StaticKey("/"),
                 new Payload(
@@ -27,7 +26,7 @@ public class RouteTreeBuilder {
         );
     }
 
-    public void addRoute(RouteKey routeKey, HandlerMethod handler) {
+    public void register(RouteKey routeKey, HandlerMethod handler) {
         Map.Entry<NodeKey, Payload> candidate = searchCandidate(routeKey);
 
         if (candidate.getValue().endPoints().containsKey(routeKey.method()))
@@ -89,37 +88,14 @@ public class RouteTreeBuilder {
 
     private void completeNodeKey(RouteKey routeKey, NodeKey key) {
         if (key instanceof ParamKey paramKey) {
-            PathVariableProcessorDescriptor pathVariableProcessorDescriptor = routeKey.parameters().get(
+            PathVariableProcessor pathVariableProcessor = routeKey.parameters().get(
                     paramKey.getSegment()
             );
 
-            if (pathVariableProcessorDescriptor == null) {
-                pathVariableProcessorDescriptor = new PathVariableProcessorDescriptor();
-                pathVariableProcessorDescriptor.setTargetType(String.class);
-            }
+            if (pathVariableProcessor == null)
+                pathVariableProcessor = StandardPathVariableProcessor.STRING;
 
-            if ()
-
-            paramKey.setProcessor(pathVariableProcessorDescriptor);
-        }
-    }
-
-    private Payload processParams(String segment, Map<NodeKey, Payload> params) {
-        for (NodeKey param : params.keySet()) {
-            PathVariableProcessorDescriptor pathVariableProcessorDescriptor = ((ParamKey) param).getProcessInfo();
-
-            Class<?> type = pathVariableProcessorDescriptor.getType();
-            Class<?> processing = pathVariableProcessorDescriptor.getProcessing();
-
-            PathVariableProcessor process = StandardPathVariableProcessor
-                    .getIfStandard(processing != null ? processing : type);
-
-            if (process == null && processing != null)
-                process = PathVariableProcessorRegistry.getProcessing(processing);
-
-            if (process == null) throw RequestProcessException("Не найден обработуич на тип параметров");
-
-            ОТПРАВИТЬ в класс с PathVariableProcessorRegistry
+            paramKey.setProcessor(pathVariableProcessor);
         }
     }
 }

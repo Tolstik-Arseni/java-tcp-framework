@@ -1,5 +1,9 @@
 package core.model;
 
+import core.processors.PathVariableProcessor;
+import exceptions.PathVariableProcessingException;
+import exceptions.RequestProcessException;
+
 import java.util.Map;
 import java.util.HashMap;
 
@@ -18,16 +22,54 @@ public class Transition {
         );
     }
 
-    public Payload goToStatic(String rawSegment) {
-        return staticChildes.get(
-                new StaticKey(rawSegment)
-        );
+    public TransitionResult goTo(String rawSegment) {
+        TransitionResult staticFirst = getIfInStatic(rawSegment);
+        return staticFirst == null ? getIfInParam(rawSegment) : staticFirst;
     }
 
     public Payload goTo(NodeKey key) {
         Map<NodeKey, Payload> childes = getChildesByTypeOfTransition(key);
 
         return childes.get(key);
+    }
+
+
+    private TransitionResult getIfInStatic(String rawSegment) {
+        StaticKey prepareKey = new StaticKey(rawSegment);
+
+        if (!staticChildes.containsKey(prepareKey)) return null;
+
+        return new TransitionResult(
+                null,
+                Map.entry(
+                        prepareKey,
+                        staticChildes.get(prepareKey)
+                )
+        );
+    }
+
+    private TransitionResult getIfInParam(String rawSegment) {
+        for (NodeKey param : paramChildes.keySet()) {
+            PathVariableProcessor pathVariableProcessor = ((ParamKey) param).getProcessor();
+
+            if (pathVariableProcessor == null)
+                throw new RequestProcessException(
+                        "Ошибка обработки части пути [" + rawSegment + "]",
+                        new PathVariableProcessingException("Не найден обработчик на тип параметра")
+                );
+
+            if (!pathVariableProcessor.matches(rawSegment)) continue;
+
+            return new TransitionResult(
+                    pathVariableProcessor.parse(rawSegment),
+                    Map.entry(
+                            param,
+                            paramChildes.get(param)
+                    )
+            );
+        }
+
+        return null;
     }
 
     private Map<NodeKey, Payload> getChildesByTypeOfTransition(NodeKey key) {
