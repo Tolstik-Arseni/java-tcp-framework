@@ -1,32 +1,30 @@
 package core.model;
 
-import core.processors.PathVariableProcessor;
+import core.processors.PathSegmentMatcher;
 import lombok.Getter;
-import lombok.Setter;
 
 import java.util.Objects;
 
 @Getter
-@Setter
 public class ParamKey extends NodeKey {
-    private PathVariableProcessor processor;
+    private final PathSegmentMatcher matcher;
 
-    public ParamKey(String prefix, PathVariableProcessor processor) {
-        super(prefix);
-        this.processor = processor;
+    public ParamKey(String prefix, PathSegmentMatcher matcher) {
+        super("");
+        this.matcher = Objects.requireNonNull(matcher);
     }
 
-    public static boolean isPathVariable(String prefix) { return prefix.startsWith("{") && prefix.endsWith("}"); }
+    public static boolean isPathVariable(String prefix) {
+        return prefix.startsWith("{") && prefix.endsWith("}");
+    }
 
     @Override
     protected int additionalHashCode() {
-        return processor.hashCode();
+        return matcher.hashCode();
     }
 
     @Override
     protected boolean equalsAdditional(NodeKey other) {
-        ParamKey param = (ParamKey) other;
-
-        return Objects.equals(processor, param.processor);
+        return Objects.equals(matcher, ((ParamKey) other).matcher);
     }
 }

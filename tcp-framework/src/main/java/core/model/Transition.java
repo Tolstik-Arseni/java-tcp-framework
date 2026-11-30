@@ -1,86 +1,51 @@
 package core.model;
 
-import core.processors.PathVariableProcessor;
-import exceptions.PathVariableProcessingException;
-import exceptions.RequestProcessException;
+import core.processors.StandardPathVariableProcessor;
 
-import java.util.Map;
+import java.util.ArrayList;
 import java.util.HashMap;
-
-// в будущем рассмотреть : добавить рефлексию с использованием ChildType
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public class Transition {
     private final Map<NodeKey, Payload> staticChildes = new HashMap<>();
-    private final Map<NodeKey, Payload> paramChildes = new HashMap<>();
+    private final Map<NodeKey, Payload> paramChildes = new LinkedHashMap<>();
 
     public Payload putNode(NodeKey key, Payload payload) {
-        Map<NodeKey, Payload> childes = getChildesByTypeOfTransition(key);
-
-        return childes.put(
-                key,
-                payload
-        );
-    }
-
-    public TransitionResult goTo(String rawSegment) {
-        TransitionResult staticFirst = getIfInStatic(rawSegment);
-        return staticFirst == null ? getIfInParam(rawSegment) : staticFirst;
+        return getChildesByTypeOfTransition(key).put(key, payload);
     }
 
     public Payload goTo(NodeKey key) {
-        Map<NodeKey, Payload> childes = getChildesByTypeOfTransition(key);
-
-        return childes.get(key);
+        return getChildesByTypeOfTransition(key).get(key);
     }
 
+    public List<Map.Entry<NodeKey, Payload>> candidates(String segment) {
+        List<Map.Entry<NodeKey, Payload>> result = new ArrayList<>();
+        StaticKey staticKey = new StaticKey(segment);
+        Payload staticPayload = staticChildes.get(staticKey);
 
-    private TransitionResult getIfInStatic(String rawSegment) {
-        StaticKey prepareKey = new StaticKey(rawSegment);
+        if (staticPayload != null)
+            result.add(Map.entry(staticKey, staticPayload));
 
-        if (!staticChildes.containsKey(prepareKey)) return null;
-
-        return new TransitionResult(
-                null,
-                Map.entry(
-                        prepareKey,
-                        staticChildes.get(prepareKey)
-                )
-        );
-    }
-
-    private TransitionResult getIfInParam(String rawSegment) {
-        for (NodeKey param : paramChildes.keySet()) {
-            PathVariableProcessor pathVariableProcessor = ((ParamKey) param).getProcessor();
-
-            if (pathVariableProcessor == null)
-                throw new RequestProcessException(
-                        "Ошибка обработки части пути [" + rawSegment + "]",
-                        new PathVariableProcessingException("Не найден обработчик на тип параметра")
-                );
-
-            if (!pathVariableProcessor.matches(rawSegment)) continue;
-
-            return new TransitionResult(
-                    pathVariableProcessor.parse(rawSegment),
-                    Map.entry(
-                            param,
-                            paramChildes.get(param)
-                    )
-            );
+        for (Map.Entry<NodeKey, Payload> entry : paramChildes.entrySet()) {
+            ParamKey key = (ParamKey) entry.getKey();
+            if (key.getMatcher() != StandardPathVariableProcessor.STRING && key.getMatcher().matches(segment))
+                result.add(entry);
         }
 
-        return null;
+        for (Map.Entry<NodeKey, Payload> entry : paramChildes.entrySet()) {
+            ParamKey key = (ParamKey) entry.getKey();
+            if (key.getMatcher() == StandardPathVariableProcessor.STRING && key.getMatcher().matches(segment))
+                result.add(entry);
+        }
+
+        return result;
     }
 
     private Map<NodeKey, Payload> getChildesByTypeOfTransition(NodeKey key) {
-        Map<NodeKey, Payload> childes = null;
-
-        if (key instanceof StaticKey staticKey)
-            childes = staticChildes;
-
-        if (key instanceof ParamKey paramKey)
-            childes = paramChildes;
-
-        return childes;
+        if (key instanceof StaticKey) return staticChildes;
+        if (key instanceof ParamKey) return paramChildes;
+        throw new IllegalArgumentException("Неизвестный тип ключа перехода");
     }
 }

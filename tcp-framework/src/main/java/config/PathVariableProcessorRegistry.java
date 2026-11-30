@@ -1,68 +1,39 @@
 package config;
 
 import core.processors.PathVariableProcessor;
+import core.processors.StandardPathVariableProcessor;
 import exceptions.PathVariableProcessingException;
 
-import java.lang.reflect.Modifier;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
 public class PathVariableProcessorRegistry {
-    private static final Map<Class<?>, PathVariableProcessor> processors = new HashMap<>();
+    private final Map<Class<?>, PathVariableProcessor> defaultProcessors = new HashMap<>();
+    private final Map<Class<? extends PathVariableProcessor>, PathVariableProcessor> customProcessors = new HashMap<>();
 
-    public static void register(
-            Class<?> targetType,
-            Class<? extends PathVariableProcessor> classProcessor
-    ) throws PathVariableProcessingException {
-        validData(
-                targetType,
-                classProcessor
-        );
-
-        if (processors.containsKey(targetType)) return;
-
-        PathVariableProcessor processorObj;
-
-        try {
-            processorObj = classProcessor.getDeclaredConstructor().newInstance();
-        } catch (Exception e) {
-            throw new PathVariableProcessingException("Проверьте наличие в классе обработчике параметров пути : 1. конструктора без параметров 2. доступность конструктора", e);
-        }
-
-        processors.put(
-                targetType,
-                processorObj
-        );
-    }
-
-    public static PathVariableProcessor getProcessor(Class<?> clazz) {
-        Objects.requireNonNull(clazz);
-
-        return processors.get(clazz);
-    }
-
-    public static boolean hasProcessor(Class<?> clazz) {
-        return processors.containsKey(clazz);
-    }
-
-
-    private static void validData(
-            Class<?> targetType,
-            Class<? extends PathVariableProcessor> classProcessor
-    ) {
+    public void register(Class<?> targetType, PathVariableProcessor processor) {
         Objects.requireNonNull(targetType);
-        validProcessorClass(classProcessor);
+        Objects.requireNonNull(processor);
+        if (StandardPathVariableProcessor.isStandard(targetType))
+            throw new PathVariableProcessingException("Стандартный обработчик типа нельзя заменить: " + targetType);
+        defaultProcessors.put(targetType, processor);
     }
 
-    private static void validProcessorClass(Class<? extends PathVariableProcessor> clazz) {
-        Objects.requireNonNull(clazz);
-
-        if (isAbstractClass(clazz))
-            throw new PathVariableProcessingException("Класс обработчик не может быть объявлен как абстрактный или как интерфейс");
+    public PathVariableProcessor getProcessor(Class<?> type) {
+        PathVariableProcessor standard = StandardPathVariableProcessor.getIfStandard(type);
+        return standard != null ? standard : defaultProcessors.get(type);
     }
 
-    public static boolean isAbstractClass(Class<?> clazz) {
-        return Modifier.isAbstract(clazz.getModifiers()) && !clazz.isInterface();
+    public PathVariableProcessor getCustomProcessor(Class<? extends PathVariableProcessor> type) {
+        return customProcessors.computeIfAbsent(type, this::createProcessor);
+    }
+
+    private PathVariableProcessor createProcessor(Class<? extends PathVariableProcessor> type) {
+        try {
+            return type.getDeclaredConstructor().newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new PathVariableProcessingException("Проверьте доступность конструктора обработчика без параметров", e);
+        }
     }
 }

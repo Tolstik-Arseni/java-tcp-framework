@@ -7,7 +7,7 @@ public class StaticKey extends NodeKey {
 
     @Override
     protected boolean equalsAdditional(NodeKey other) {
-        return false;
+        return true;
     }
 
     @Override

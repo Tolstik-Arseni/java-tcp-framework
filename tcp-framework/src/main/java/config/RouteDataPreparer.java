@@ -5,148 +5,68 @@ import annotations.PathVariable;
 import annotations.ProcessedBy;
 import annotations.RoutePrefix;
 import core.model.HandlerMethod;
+import core.model.PathVariableBinding;
+import core.model.RouteDefinition;
 import core.model.RouteKey;
 import core.processors.PathVariableProcessor;
-import core.processors.StandardPathVariableProcessor;
-import enums.ProcessingType;
 import exceptions.RouteDataProcessException;
 import utils.PreparePath;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 
 public class RouteDataPreparer {
-    public static Map.Entry<RouteKey, HandlerMethod> prepare(
-            Object bean,
-            Method method
-    ) throws RouteDataProcessException {
-        String prefix = resolvePrefix(bean);
-        RouteKey key;
+    private final PathVariableProcessorRegistry processors;
+    private final ArgumentResolverRegistry resolvers;
 
-        try {
-            key = createRouteKey(prefix, method);
-        } catch (RouteDataProcessException e) {
-            throw new RouteDataProcessException("Ошибка по пути : " + bean + " -> " + method , e);
-        }
-
-
-        if (key == null) return null;
-
-        return Map.entry(
-                key,
-                createHandlerMethod(
-                        bean,
-                        method
-                )
-        );
+    public RouteDataPreparer(PathVariableProcessorRegistry processors, ArgumentResolverRegistry resolvers) {
+        this.processors = processors;
+        this.resolvers = resolvers;
     }
 
-
-    private static HandlerMethod createHandlerMethod(
-            Object bean,
-            Method method
-    ) {
-        return new HandlerMethod(
-                bean,
-                method
-        );
+    public RouteDefinition prepare(Object bean, Method method) {
+        return prepare(bean, method, method);
     }
 
-    private static RouteKey createRouteKey(
-            String prefix,
-            Method method
-    ) throws RouteDataProcessException {
-        if (!method.isAnnotationPresent(Endpoint.class)) return null;
+    public RouteDefinition prepare(Object bean, Method method, Method invocableMethod) {
+        Endpoint endpoint = method.getAnnotation(Endpoint.class);
+        if (endpoint == null) return null;
 
-        Endpoint data = method.getAnnotation(Endpoint.class);
-
-        String preparedPath = PreparePath.concatWithPrefix(
-                prefix,
-                data.pathPattern()
-        );
-
-        Map<String, PathVariableProcessor> parametersData = collectAnnotatedParameters(method);
-
-        return new RouteKey(
-                data.method(),
-                preparedPath,
-                parametersData
-        );
-    }
-
-    private static Map<String, PathVariableProcessor> collectAnnotatedParameters(Method method) throws RouteDataProcessException {
-        Map<String, PathVariableProcessor> collected = new HashMap<>();
+        RoutePrefix prefix = method.getDeclaringClass().getAnnotation(RoutePrefix.class);
+        String path = PreparePath.concatWithPrefix(prefix == null ? "" : prefix.pathPattern(), endpoint.pathPattern());
+        Map<String, PathVariableProcessor> parameters = new HashMap<>();
 
         for (Parameter parameter : method.getParameters()) {
-            if (!parameter.isAnnotationPresent(PathVariable.class)) continue;
-
             PathVariable variable = parameter.getAnnotation(PathVariable.class);
-
-            String name = variable.value().isBlank() ? parameter.getName() : variable.value();
-
-            if (collected.containsKey(name))
-                throw new RouteDataProcessException("Наличие двух одноименных параметров пути недопустимо");
-
-            validProcessingType(
-                    variable.type(),
-                    parameter.getAnnotation(ProcessedBy.class)
-            );
-
-            Class<? extends PathVariableProcessor> processorClass = resolveProcessorClass(parameter);
-
-            if (processorClass != null)
-                PathVariableProcessorRegistry.register(
-                        parameter.getType(),
-                        processorClass
-                );
-            else
-                validTargetType(parameter.getType());
-
-            collected.put(
-                    name,
-                    resolveProcessorObject(parameter.getType())
-            );
+            ProcessedBy processed = parameter.getAnnotation(ProcessedBy.class);
+            if (variable == null) {
+                if (processed != null) throw new RouteDataProcessException("ProcessedBy требует PathVariable");
+                continue;
+            }
+            String name = variable.value();
+            if (name.isBlank() || !java.util.Arrays.asList(path.split("/")).contains("{" + name + "}"))
+                throw new RouteDataProcessException("Параметр пути не найден в шаблоне: " + name);
+            PathVariableProcessor processor = processed == null
+                    ? processors.getProcessor(parameter.getType())
+                    : processors.getCustomProcessor(processed.value());
+            if (processor == null) throw new RouteDataProcessException("Не найден обработчик типа: " + parameter.getType());
+            if (parameters.putIfAbsent(name, processor) != null)
+                throw new RouteDataProcessException("Повторное имя параметра пути: " + name);
         }
-
-        return collected;
-    }
-
-
-    private static String resolvePrefix(Object bean) {
-        Class<?> clazz = bean.getClass();
-
-        if (!clazz.isAnnotationPresent(RoutePrefix.class)) return "";
-
-        return clazz.getAnnotation(RoutePrefix.class).pathPattern();
-    }
-
-    private static void validProcessingType(
-            ProcessingType type,
-            ProcessedBy processed
-    ) {
-        String validateResult = type.isValid(processed);
-
-        if (!validateResult.isBlank())
-            throw new RouteDataProcessException(validateResult);
-    }
-
-    private static PathVariableProcessor resolveProcessorObject(Class<?> targetClass) {
-
-        return PathVariableProcessorRegistry.getProcessor(targetClass);
-    }
-
-    private static void validTargetType(Class<?> targetType) {
-        if (!StandardPathVariableProcessor.isStandard(targetType) &&
-                !PathVariableProcessorRegistry.hasProcessor(targetType)
-        )
-            throw new RouteDataProcessException("На данные тип параметра [" + targetType + "] не найден обработчик");
-    }
-
-    private static Class<? extends PathVariableProcessor> resolveProcessorClass(Parameter parameter) {
-        ProcessedBy annotation = parameter.getAnnotation(ProcessedBy.class);
-
-        return annotation != null ? annotation.value() : null;
+        RouteKey key = new RouteKey(endpoint.method(), path, Map.copyOf(parameters));
+        List<PathVariableBinding> bindings = new ArrayList<>();
+        String[] segments = core.routeTree.RouteRegistry.segments(path);
+        for (int i = 0; i < segments.length; i++) {
+            String segment = segments[i];
+            if (!core.model.ParamKey.isPathVariable(segment)) continue;
+            String name = segment.substring(1, segment.length() - 1);
+            PathVariableProcessor processor = parameters.getOrDefault(name, core.processors.StandardPathVariableProcessor.STRING);
+            bindings.add(new PathVariableBinding(i, name, processor));
+        }
+        return new RouteDefinition(key, new HandlerMethod(bean, invocableMethod, method, java.util.Arrays.stream(method.getParameters()).map(resolvers::prepare).toList()), bindings);
     }
 }

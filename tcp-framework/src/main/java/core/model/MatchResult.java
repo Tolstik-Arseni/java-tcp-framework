@@ -1,14 +1,15 @@
 package core.model;
 
-import lombok.Getter;
-
-import java.util.HashMap;
 import java.util.Map;
 
-@Getter
-public class MatchResult {
-    private final Map<String, Object> params = new HashMap<>();
-    private HandlerMethod handlerMethod;
+public record MatchResult(
+        HandlerMethod handlerMethod,
+        Map<String, Object> params
+) {
+    public MatchResult {
+        params = Map.copyOf(params);
+    }
 
-    public void setHandler(HandlerMethod handlerMethod) { this.handlerMethod = handlerMethod; }
+    public HandlerMethod getHandlerMethod() { return handlerMethod; }
+    public Map<String, Object> getParams() { return params; }
 }

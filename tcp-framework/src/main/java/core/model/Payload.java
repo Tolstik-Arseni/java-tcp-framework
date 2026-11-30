@@ -5,6 +5,6 @@ import enums.RequestMethod;
 import java.util.Map;
 
 public record Payload(
-        Map<RequestMethod, HandlerMethod> endPoints,
+        Map<RequestMethod, RouteDefinition> endPoints,
         Transition transition
 ) { }

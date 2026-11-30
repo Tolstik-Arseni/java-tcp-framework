@@ -9,4 +9,8 @@ public record RouteKey(
         RequestMethod method,
         String path,
         Map<String, PathVariableProcessor> parameters
-) { }
+) {
+    public RouteKey {
+        parameters = Map.copyOf(parameters);
+    }
+}

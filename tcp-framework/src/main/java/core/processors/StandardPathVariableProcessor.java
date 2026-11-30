@@ -12,45 +12,65 @@ public enum StandardPathVariableProcessor implements PathVariableProcessor {
     INTEGER(Integer.class, int.class) {
         @Override
         public Object parse(String value) {
-            return null;
+            return Integer.valueOf(value);
         }
 
         @Override
         public boolean matches(String value) {
-            return false;
+            try {
+                parse(value);
+                return true;
+            } catch (NumberFormatException | NullPointerException e) {
+                return false;
+            }
         }
     },
     LONG(Long.class, long.class) {
         @Override
         public Object parse(String value) {
-            return null;
+            return Long.valueOf(value);
         }
 
         @Override
         public boolean matches(String value) {
-            return false;
+            try {
+                parse(value);
+                return true;
+            } catch (NumberFormatException | NullPointerException e) {
+                return false;
+            }
         }
     },
     DOUBLE(Double.class, double.class) {
         @Override
         public Object parse(String value) {
-            return null;
+            return Double.valueOf(value);
         }
 
         @Override
         public boolean matches(String value) {
-            return false;
+            try {
+                Double parsed = Double.valueOf(value);
+                return !parsed.isInfinite() || isExplicitInfinity(value);
+            } catch (NumberFormatException | NullPointerException e) {
+                return false;
+            }
         }
     },
     FLOAT(Float.class, float.class) {
         @Override
         public Object parse(String value) {
-            return null;
+            return Float.valueOf(value);
         }
 
         @Override
         public boolean matches(String value) {
-            return false;
+            try {
+                Float parsed = Float.valueOf(value);
+                return !parsed.isInfinite() || isExplicitInfinity(value);
+            } catch (NumberFormatException | NullPointerException e) {
+                return false;
+            }
         }
     },
     STRING(String.class) {
@@ -61,9 +81,14 @@ public enum StandardPathVariableProcessor implements PathVariableProcessor {
 
         @Override
         public boolean matches(String value) {
-            return false;
+            return value != null && !value.isEmpty() && !value.contains("/");
         }
     };
+
+    private static boolean isExplicitInfinity(String value) {
+        String trimmed = value.trim();
+        return trimmed.equals("Infinity") || trimmed.equals("+Infinity") || trimmed.equals("-Infinity");
+    }
 
     private final Class<?> type;
     private final Set<Class<?>> supportedTypes;

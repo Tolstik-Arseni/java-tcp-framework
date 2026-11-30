@@ -1,15 +1,24 @@
 package core.routeTree;
 
-import core.model.*;
-
+import core.model.HandlerMethod;
+import core.model.NodeKey;
+import core.model.NodeKeyBuilder;
+import core.model.ParamKey;
+import core.model.PathVariableBinding;
+import core.model.Payload;
+import core.model.RouteDefinition;
+import core.model.RouteKey;
+import core.model.StaticKey;
+import core.model.Transition;
 import core.processors.PathVariableProcessor;
 import core.processors.StandardPathVariableProcessor;
 import enums.RequestMethod;
-
 import exceptions.RouteProcessException;
 import lombok.Getter;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 @Getter
@@ -17,85 +26,55 @@ public class RouteRegistry {
     private final Map.Entry<NodeKey, Payload> top;
 
     public RouteRegistry() {
-        top = Map.entry(
-                new StaticKey("/"),
-                new Payload(
-                        new EnumMap<>(RequestMethod.class),
-                        new Transition()
-                )
-        );
+        top = Map.entry(new StaticKey("/"), newPayload());
+    }
+
+    public void register(RouteDefinition route) {
+        registerRoute(route.routeKey(), route.handler(), route);
     }
 
     public void register(RouteKey routeKey, HandlerMethod handler) {
-        Map.Entry<NodeKey, Payload> candidate = searchCandidate(routeKey);
-
-        if (candidate.getValue().endPoints().containsKey(routeKey.method()))
-            throw new RouteProcessException(
-                    "Обнаружен дубликат пути : path=" + routeKey.path()
-                    + " ; type=" + routeKey.method()
-                    + " ; where=" + handler.bean().getClass() + " | " + handler.method().toString()
-            );
-
-        candidate.getValue().endPoints().put(
-                routeKey.method(),
-                handler
-        );
+        registerRoute(routeKey, handler, null);
     }
 
+    private void registerRoute(RouteKey routeKey, HandlerMethod handler, RouteDefinition prepared) {
+        List<PathVariableBinding> bindings = new ArrayList<>();
+        String[] segments = segments(routeKey.path());
+        Payload parent = top.getValue();
 
-    private Map.Entry<NodeKey, Payload> searchCandidate(RouteKey routeKey) {
-        String[] segments = routeKey.path().split("/");
+        for (int i = 0; i < segments.length; i++) {
+            String segment = segments[i];
+            NodeKey key;
 
-        Map.Entry<NodeKey, Payload> parent = top;
+            if (ParamKey.isPathVariable(segment)) {
+                String name = segment.substring(1, segment.length() - 1);
+                PathVariableProcessor processor = routeKey.parameters().getOrDefault(name, StandardPathVariableProcessor.STRING);
+                key = new ParamKey(name, processor);
+                bindings.add(new PathVariableBinding(i, name, processor));
+            } else {
+                key = NodeKeyBuilder.create(segment);
+            }
 
-        for (String segment : segments) {
-            parent = resolveSegment(
-                    segment,
-                    parent
-            );
-
-            completeNodeKey(
-                    routeKey,
-                    parent.getKey()
-            );
+            Payload child = parent.transition().goTo(key);
+            if (child == null) {
+                child = newPayload();
+                parent.transition().putNode(key, child);
+            }
+            parent = child;
         }
 
-        return parent;
+        if (parent.endPoints().containsKey(routeKey.method()))
+            throw new RouteProcessException("Обнаружен дубликат пути : path=" + routeKey.path() + " ; type=" + routeKey.method());
+
+        parent.endPoints().put(routeKey.method(), prepared == null ? new RouteDefinition(routeKey, handler, bindings) : prepared);
     }
 
-    private Map.Entry<NodeKey, Payload> resolveSegment(
-            String segment,
-            Map.Entry<NodeKey, Payload> parent
-    ) {
-        NodeKey necKey = NodeKeyBuilder.create(segment);
-
-        Payload necPayload = parent.getValue().transition().goTo(necKey);
-
-        if (necPayload == null) {
-            necPayload = new Payload(
-                    new EnumMap<>(RequestMethod.class),
-                    new Transition()
-            );
-
-            parent.getValue().transition().putNode(
-                    necKey,
-                    necPayload
-            );
-        }
-
-        return Map.entry(necKey, necPayload);
+    public static String[] segments(String path) {
+        String normalized = path.replaceFirst("^/+", "");
+        return normalized.isEmpty() ? new String[0] : normalized.split("/", -1);
     }
 
-    private void completeNodeKey(RouteKey routeKey, NodeKey key) {
-        if (key instanceof ParamKey paramKey) {
-            PathVariableProcessor pathVariableProcessor = routeKey.parameters().get(
-                    paramKey.getSegment()
-            );
-
-            if (pathVariableProcessor == null)
-                pathVariableProcessor = StandardPathVariableProcessor.STRING;
-
-            paramKey.setProcessor(pathVariableProcessor);
-        }
+    private static Payload newPayload() {
+        return new Payload(new EnumMap<>(RequestMethod.class), new Transition());
     }
 }
