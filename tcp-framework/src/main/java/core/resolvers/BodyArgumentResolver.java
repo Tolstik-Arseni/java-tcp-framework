@@ -24,6 +24,7 @@ public class BodyArgumentResolver implements ArgumentResolver {
     @Override
     public PreparedArgumentResolver prepare(Parameter parameter) {
         JavaType type = objectMapper.constructType(parameter.getParameterizedType());
+
         return context -> {
             try {
                 return objectMapper.readValue(context.getRawBody(), type);

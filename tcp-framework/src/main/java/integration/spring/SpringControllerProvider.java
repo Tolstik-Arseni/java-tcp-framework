@@ -19,13 +19,18 @@ public class SpringControllerProvider implements ControllerProvider {
     @Override
     public Collection<ControllerDefinition> getControllers() {
         List<ControllerDefinition> controllers = new ArrayList<>();
+
         for (String name : context.getBeanDefinitionNames()) {
             Class<?> type = context.getType(name);
+
             if (type == null || !AnnotatedElementUtils.hasAnnotation(type, TcpController.class)) continue;
+
             Object bean = context.getBean(name);
             Class<?> target = AopUtils.getTargetClass(bean);
+
             controllers.add(new ControllerDefinition(target, bean, method -> AopUtils.selectInvocableMethod(method, bean.getClass())));
         }
+
         return controllers;
     }
 }

@@ -20,11 +20,11 @@ public class ParamKey extends NodeKey {
 
     @Override
     protected int additionalHashCode() {
-        return matcher.hashCode();
+        return System.identityHashCode(matcher);
     }
 
     @Override
     protected boolean equalsAdditional(NodeKey other) {
-        return Objects.equals(matcher, ((ParamKey) other).matcher);
+        return matcher == ((ParamKey) other).matcher;
     }
 }

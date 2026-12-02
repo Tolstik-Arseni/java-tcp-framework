@@ -7,6 +7,11 @@ dependencies {
     compileOnly("org.springframework.security:spring-security-oauth2-resource-server:7.0.2")
     implementation(libs.jakarta.validation)
     implementation(libs.jackson.databind)
+    testImplementation(libs.spring.context)
+    testImplementation(libs.spring.security.core)
+    testImplementation(libs.spring.security.jose)
+    testImplementation("org.springframework.security:spring-security-config:7.0.2")
+    testImplementation("org.springframework.security:spring-security-oauth2-resource-server:7.0.2")
 }
 
 sourceSets {

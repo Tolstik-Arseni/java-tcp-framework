@@ -16,15 +16,31 @@ public class SpringAuthArgumentResolver implements ArgumentResolver {
     @Override
     public PreparedArgumentResolver prepare(Parameter parameter) {
         String claim = parameter.getAnnotation(Auth.class).value();
-        Class<?> type = parameter.getType();
+
+        Class<?> type = box(parameter.getType());
         return context -> {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
             if (authentication == null || !authentication.isAuthenticated() || !(authentication.getPrincipal() instanceof Jwt jwt))
                 throw new AuthenticationCredentialsNotFoundException("Отсутствует проверенный JWT");
+
             Object value = jwt.getClaim(claim);
+
             if (value == null || !type.isInstance(value))
                 throw new AuthenticationCredentialsNotFoundException("Отсутствует claim необходимого типа");
             return value;
         };
+    }
+
+    private Class<?> box(Class<?> type) {
+        if (type == int.class) return Integer.class;
+        if (type == long.class) return Long.class;
+        if (type == double.class) return Double.class;
+        if (type == float.class) return Float.class;
+        if (type == boolean.class) return Boolean.class;
+        if (type == byte.class) return Byte.class;
+        if (type == short.class) return Short.class;
+        if (type == char.class) return Character.class;
+        return type;
     }
 }

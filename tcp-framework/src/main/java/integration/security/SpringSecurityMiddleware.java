@@ -20,17 +20,24 @@ public class SpringSecurityMiddleware implements Middleware {
     @Override
     public Response handle(RequestContext context, MiddlewareChain chain) {
         SecurityContextHolder.clearContext();
+
         try {
             if (context.getMatchResult().getHandlerMethod().sourceMethod().isAnnotationPresent(PublicRoute.class))
                 return chain.proceed(context);
+
             String token = context.getRequestFrame().token();
+
             if (token == null || token.isBlank()) throw new AuthenticationCredentialsNotFoundException("Отсутствует токен");
+
             Authentication authentication = authenticationManager.authenticate(new BearerTokenAuthenticationToken(token));
+
             if (authentication == null || !authentication.isAuthenticated())
                 throw new AuthenticationCredentialsNotFoundException("Аутентификация не выполнена");
+
             SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
             securityContext.setAuthentication(authentication);
             SecurityContextHolder.setContext(securityContext);
+
             return chain.proceed(context);
         } finally {
             SecurityContextHolder.clearContext();

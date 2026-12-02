@@ -10,7 +10,8 @@ import core.model.RouteDefinition;
 import core.model.RouteKey;
 import core.model.StaticKey;
 import core.model.Transition;
-import core.processors.PathVariableProcessor;
+import core.processors.PathSegmentMatcher;
+import core.processors.ValueParser;
 import core.processors.StandardPathVariableProcessor;
 import enums.RequestMethod;
 import exceptions.RouteProcessException;
@@ -24,6 +25,7 @@ import java.util.Map;
 @Getter
 public class RouteRegistry {
     private final Map.Entry<NodeKey, Payload> top;
+    private boolean frozen;
 
     public RouteRegistry() {
         top = Map.entry(new StaticKey("/"), newPayload());
@@ -38,6 +40,8 @@ public class RouteRegistry {
     }
 
     private void registerRoute(RouteKey routeKey, HandlerMethod handler, RouteDefinition prepared) {
+        if (frozen) throw new IllegalStateException("Регистрация маршрутов завершена");
+
         List<PathVariableBinding> bindings = new ArrayList<>();
         String[] segments = segments(routeKey.path());
         Payload parent = top.getValue();
@@ -48,29 +52,44 @@ public class RouteRegistry {
 
             if (ParamKey.isPathVariable(segment)) {
                 String name = segment.substring(1, segment.length() - 1);
-                PathVariableProcessor processor = routeKey.parameters().getOrDefault(name, StandardPathVariableProcessor.STRING);
-                key = new ParamKey(name, processor);
-                bindings.add(new PathVariableBinding(i, name, processor));
+                PathSegmentMatcher matcher = routeKey.parameters().getOrDefault(name, StandardPathVariableProcessor.STRING);
+                key = new ParamKey(name, matcher);
+
+                if (prepared == null) {
+                    if (!(matcher instanceof ValueParser<?> parser))
+                        throw new RouteProcessException("Для параметра пути не задан преобразователь: " + name);
+
+                    bindings.add(new PathVariableBinding(i, name, parser));
+                }
             } else {
                 key = NodeKeyBuilder.create(segment);
             }
 
             Payload child = parent.transition().goTo(key);
+
             if (child == null) {
                 child = newPayload();
                 parent.transition().putNode(key, child);
             }
+
             parent = child;
         }
 
         if (parent.endPoints().containsKey(routeKey.method()))
             throw new RouteProcessException("Обнаружен дубликат пути : path=" + routeKey.path() + " ; type=" + routeKey.method());
 
-        parent.endPoints().put(routeKey.method(), prepared == null ? new RouteDefinition(routeKey, handler, bindings) : prepared);
+        parent.addEndpoint(routeKey.method(), prepared == null ? new RouteDefinition(routeKey, handler, bindings) : prepared);
+    }
+
+    public void freeze() {
+        top.getValue().freeze();
+
+        frozen = true;
     }
 
     public static String[] segments(String path) {
         String normalized = path.replaceFirst("^/+", "");
+
         return normalized.isEmpty() ? new String[0] : normalized.split("/", -1);
     }
 

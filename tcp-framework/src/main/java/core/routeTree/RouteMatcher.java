@@ -16,15 +16,22 @@ import java.util.Map;
 public class RouteMatcher {
     public MatchResult match(Map.Entry<NodeKey, Payload> routeTree, RouteKey routeKey) {
         String[] segments = RouteRegistry.segments(routeKey.path());
+
         Map<Integer, String> captured = new HashMap<>();
+
         RouteDefinition route = search(routeTree.getValue(), segments, 0, routeKey.method(), captured);
 
         if (route == null)
             throw RequestProcessException.notFound("Переданный в запросе маршрут не найден");
 
         Map<String, Object> values = new HashMap<>();
+
         for (PathVariableBinding binding : route.bindings())
-            values.put(binding.name(), binding.parser().parse(captured.get(binding.position())));
+            values.put(
+                    binding.name(),
+                    binding.parser().parse(captured.get(binding.position()))
+            );
+
         return new MatchResult(route.handler(), values);
     }
 
@@ -39,13 +46,16 @@ public class RouteMatcher {
 
         for (Map.Entry<NodeKey, Payload> candidate : parent.transition().candidates(segments[position])) {
             boolean parameter = candidate.getKey() instanceof ParamKey;
+
             if (parameter) captured.put(position, segments[position]);
 
             RouteDefinition found = search(candidate.getValue(), segments, position + 1, method, captured);
+
             if (found != null) return found;
 
             if (parameter) captured.remove(position);
         }
+
         return null;
     }
 }

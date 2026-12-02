@@ -16,9 +16,13 @@ public class ArgumentResolverRegistry {
     }
 
     public PreparedArgumentResolver prepare(Parameter parameter) {
-        List<ArgumentResolver> candidates = resolvers.stream().filter(resolver -> resolver.supports(parameter)).toList();
+        List<ArgumentResolver> candidates = resolvers.stream()
+                .filter(resolver -> resolver.supports(parameter))
+                .toList();
+
         if (candidates.size() != 1)
             throw new RouteDataProcessException("Не удалось однозначно определить обработчик аргумента: " + parameter);
+
         return candidates.getFirst().prepare(parameter);
     }
 }

@@ -15,8 +15,10 @@ public class PathVariableProcessorRegistry {
     public void register(Class<?> targetType, PathVariableProcessor processor) {
         Objects.requireNonNull(targetType);
         Objects.requireNonNull(processor);
+
         if (StandardPathVariableProcessor.isStandard(targetType))
             throw new PathVariableProcessingException("Стандартный обработчик типа нельзя заменить: " + targetType);
+
         defaultProcessors.put(targetType, processor);
     }
 

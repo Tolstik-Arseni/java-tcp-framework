@@ -19,10 +19,13 @@ public class RequestContext {
     public RequestContext(RequestFrame requestFrame, MatchResult matchResult) {
         this.requestFrame = requestFrame;
         this.type = requestFrame.method();
+
         String rawPath = requestFrame.path() == null ? "" : requestFrame.path().trim();
         this.path = rawPath.split("\\?", 2)[0];
+
         this.queryParams = parseQueryParams(requestFrame.query());
         this.rawBody = requestFrame.body() == null ? "" : requestFrame.body();
+
         this.matchResult = matchResult;
     }
 
@@ -35,6 +38,7 @@ public class RequestContext {
             if (keyValue[0].isBlank()) continue;
             params.put(keyValue[0].trim(), keyValue.length > 1 ? keyValue[1].trim() : "");
         }
+
         return Map.copyOf(params);
     }
 }
