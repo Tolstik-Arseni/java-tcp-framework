@@ -1,5 +1,6 @@
 import annotations.Endpoint;
 import annotations.PathVariable;
+import annotations.RequestParam;
 import core.Framework;
 import enums.RequestMethod;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
@@ -20,7 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TcpTransportTest {
     public static class Controller {
         @Endpoint(method = RequestMethod.GET, pathPattern = "/users/{id}")
-        public String user(@PathVariable("id") Long id) { return "id=" + id; }
+        public String user(@PathVariable("id") Long id, @RequestParam(name = "tag", required = false) List<String> tags) {
+            return "id=" + id + (tags == null ? "" : ":" + String.join(",", tags));
+        }
     }
 
     @Test
@@ -44,9 +48,11 @@ class TcpTransportTest {
                  BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))) {
                 socket.setSoTimeout(3000);
                 writer.write("{\"method\":\"GET\",\"path\":\"/users/42\"}\n");
+                writer.write("{\"method\":\"GET\",\"path\":\"/users/42?tag=a&tag=b\"}\n");
                 writer.write("invalid-json\n");
                 writer.flush();
                 assertTrue(reader.readLine().contains("id=42"));
+                assertTrue(reader.readLine().contains("id=42:a,b"));
                 assertTrue(reader.readLine().contains("400"));
                 framework.close();
                 running.get(3, TimeUnit.SECONDS);

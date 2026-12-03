@@ -22,7 +22,7 @@ public class SpringSecurityMiddleware implements Middleware {
         SecurityContextHolder.clearContext();
 
         try {
-            if (context.getMatchResult().getHandlerMethod().sourceMethod().isAnnotationPresent(PublicRoute.class))
+            if (context.getMatchResult().handlerMethod().sourceMethod().isAnnotationPresent(PublicRoute.class))
                 return chain.proceed(context);
 
             String token = context.getRequestFrame().token();

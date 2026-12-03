@@ -1,8 +1,11 @@
 package config;
 
+import annotations.Endpoint;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import core.Framework;
 import core.interfaces.ArgumentResolver;
+import core.interfaces.ArgumentValidator;
+import core.interfaces.ControllerMethodValidator;
 import core.interfaces.ControllerProvider;
 import core.interfaces.ExceptionMapper;
 import core.interfaces.FrameworkPlugin;
@@ -10,6 +13,7 @@ import core.interfaces.Middleware;
 import core.model.ControllerDefinition;
 import core.model.RouteDefinition;
 import core.processors.PathVariableProcessor;
+import core.processors.ValueParser;
 import core.resolvers.BodyArgumentResolver;
 import core.resolvers.ContextArgumentResolver;
 import core.resolvers.PathVariableArgumentResolver;
@@ -17,8 +21,12 @@ import core.resolvers.RequestParamArgumentResolver;
 import core.routeTree.RouteRegistry;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 public class FrameworkBuilder {
     private int port = 8080;
@@ -27,16 +35,17 @@ public class FrameworkBuilder {
     private final List<FrameworkPlugin> plugins = new ArrayList<>();
     private final List<Middleware> middleware = new ArrayList<>();
     private final List<ExceptionMapper> exceptionMappers = new ArrayList<>();
+    private final List<ControllerMethodValidator> validators = new ArrayList<>();
     private final PathVariableProcessorRegistry processors = new PathVariableProcessorRegistry();
     private final ArgumentResolverRegistry resolvers = new ArgumentResolverRegistry();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private boolean built;
 
     public FrameworkBuilder() {
-        resolvers.register(new PathVariableArgumentResolver());
+        resolvers.register(new PathVariableArgumentResolver(processors));
         resolvers.register(new BodyArgumentResolver(objectMapper));
         resolvers.register(new ContextArgumentResolver());
-        resolvers.register(new RequestParamArgumentResolver());
+        resolvers.register(new RequestParamArgumentResolver(processors));
     }
 
     public FrameworkBuilder port(int port) {
@@ -70,90 +79,75 @@ public class FrameworkBuilder {
         return this;
     }
 
+    public FrameworkBuilder argumentValidator(ArgumentValidator validator) {
+        resolvers.registerValidator(validator);
+        return this;
+    }
+
     public FrameworkBuilder exceptionMapper(ExceptionMapper value) {
         exceptionMappers.add(value);
         return this;
     }
 
-    public FrameworkBuilder pathVariableProcessor(Class<?> type, PathVariableProcessor processor) {
+    public FrameworkBuilder controllerMethodValidator(ControllerMethodValidator validator) {
+        validators.add(validator);
+        return this;
+    }
+
+    public FrameworkBuilder pathVariableProcessor(Class<?> type, PathVariableProcessor<?> processor) {
         processors.register(type, processor);
         return this;
     }
 
-    private boolean requiresMethodSecurity(Class<?> targetClass, Method method) {
-        return hasPreAuthorize(method.getAnnotations(), new java.util.HashSet<>())
-                || hasSecurityInHierarchy(targetClass, method, new java.util.HashSet<>());
-    }
-
-    private boolean hasSecurityInHierarchy(Class<?> type, Method method, java.util.Set<Class<?>> visited) {
-        if (type == null || !visited.add(type)) return false;
-
-        if (hasPreAuthorize(type.getAnnotations(), new java.util.HashSet<>())) return true;
-
-        try {
-            Method declared = type.getDeclaredMethod(method.getName(), method.getParameterTypes());
-            if (hasPreAuthorize(declared.getAnnotations(), new java.util.HashSet<>())) return true;
-        } catch (NoSuchMethodException ignored) {}
-
-        for (Class<?> parent : type.getInterfaces())
-            if (hasSecurityInHierarchy(parent, method, visited)) return true;
-
-        return hasSecurityInHierarchy(type.getSuperclass(), method, visited);
-    }
-
-    private boolean hasPreAuthorize(java.lang.annotation.Annotation[] annotations, java.util.Set<Class<?>> visited) {
-        for (java.lang.annotation.Annotation annotation : annotations) {
-            Class<?> type = annotation.annotationType();
-
-            if (type.getName().equals("org.springframework.security.access.prepost.PreAuthorize")) return true;
-
-            if (!type.getName().startsWith("java.lang.annotation.") && visited.add(type)
-                    && hasPreAuthorize(type.getAnnotations(), visited)) return true;
-        }
-        return false;
+    public FrameworkBuilder valueParser(Class<?> type, ValueParser<?> parser) {
+        processors.register(type, parser);
+        return this;
     }
 
     public Framework build() {
         if (built) throw new IllegalStateException("Конфигурация уже использована");
-
         built = true;
 
-        for (FrameworkPlugin plugin : List.copyOf(plugins)) plugin.configure(this);
-
-        List<ControllerDefinition> definitions = new ArrayList<>(controllers);
-        for (ControllerProvider provider : providers) definitions.addAll(provider.getControllers());
-
+        applyPlugins();
         RouteRegistry registry = new RouteRegistry();
         RouteDataPreparer preparer = new RouteDataPreparer(processors, resolvers);
 
-        for (ControllerDefinition definition : definitions) {
-            for (Method declared : definition.targetClass().getDeclaredMethods()) {
-                if (declared.isAnnotationPresent(annotations.Endpoint.class)
-                        && !java.lang.reflect.Modifier.isPublic(declared.getModifiers()))
-                    throw new IllegalStateException("Метод маршрута должен быть публичным: " + declared);
-            }
-
-            for (Method method : definition.targetClass().getMethods()) {
-                if (!method.isAnnotationPresent(annotations.Endpoint.class)) continue;
-
-                if (requiresMethodSecurity(definition.targetClass(), method)
-                        && plugins.stream().noneMatch(FrameworkPlugin::supportsMethodSecurity))
-                    throw new IllegalStateException("Для защищенного метода не подключена интеграция безопасности: " + method);
-
-                for (FrameworkPlugin plugin : plugins) plugin.validateControllerMethod(definition, method);
-
-                RouteDefinition route = preparer.prepare(
-                        definition.targetClass(),
-                        definition.instance(),
-                        method,
-                        definition.invocableMethod().apply(method)
-                );
-                if (route != null) registry.register(route);
-            }
-        }
+        for (ControllerDefinition definition : collectControllers())
+            registerController(definition, preparer, registry);
 
         registry.freeze();
-
         return new Framework(port, registry, middleware, exceptionMappers, objectMapper);
+    }
+
+    private void applyPlugins() {
+        for (FrameworkPlugin plugin : List.copyOf(plugins)) plugin.configure(this);
+    }
+
+    private List<ControllerDefinition> collectControllers() {
+        List<ControllerDefinition> definitions = new ArrayList<>(controllers);
+
+        for (ControllerProvider provider : providers) definitions.addAll(provider.getControllers());
+
+        return definitions;
+    }
+
+    private void registerController(ControllerDefinition definition, RouteDataPreparer preparer, RouteRegistry registry) {
+        Set<Method> methods = new LinkedHashSet<>(Arrays.asList(definition.targetClass().getMethods()));
+        methods.addAll(Arrays.asList(definition.targetClass().getDeclaredMethods()));
+
+        for (Method sourceMethod : methods) {
+            if (sourceMethod.isBridge() || sourceMethod.isSynthetic()) continue;
+            if (!sourceMethod.isAnnotationPresent(Endpoint.class)) continue;
+            if (!Modifier.isPublic(sourceMethod.getModifiers()))
+                throw new IllegalStateException("Метод маршрута должен быть публичным: " + sourceMethod);
+
+            for (ControllerMethodValidator validator : validators)
+                validator.validate(definition, sourceMethod);
+
+            Method invocableMethod = definition.invocableMethod().apply(sourceMethod);
+            RouteDefinition route = preparer.prepare(definition.targetClass(), definition.instance(), sourceMethod, invocableMethod);
+
+            registry.register(route);
+        }
     }
 }

@@ -3,22 +3,26 @@ package config;
 import annotations.Endpoint;
 import annotations.PathVariable;
 import annotations.ProcessedBy;
+import annotations.RequestParam;
 import annotations.RoutePrefix;
 import core.model.HandlerMethod;
+import core.model.ParamKey;
 import core.model.PathVariableBinding;
 import core.model.RouteDefinition;
 import core.model.RouteKey;
-import core.processors.PathVariableProcessor;
+import core.processors.PathSegmentMatcher;
 import exceptions.RouteDataProcessException;
+import utils.PathVariableName;
 import utils.PreparePath;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
-import java.util.Map;
-import java.util.List;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class RouteDataPreparer {
@@ -30,92 +34,84 @@ public class RouteDataPreparer {
         this.resolvers = resolvers;
     }
 
-    public RouteDefinition prepare(Object bean, Method method) {
-        return prepare(bean, method, method);
-    }
-
-    public RouteDefinition prepare(Object bean, Method method, Method invocableMethod) {
-        return prepare(bean.getClass(), bean, method, invocableMethod);
-    }
-
-    public RouteDefinition prepare(
-            Class<?> targetClass,
-            Object bean,
-            Method method,
-            Method invocableMethod
-    ) {
-        Endpoint endpoint = method.getAnnotation(Endpoint.class);
+    public RouteDefinition prepare(Class<?> targetClass, Object bean, Method sourceMethod, Method invocableMethod) {
+        Endpoint endpoint = sourceMethod.getAnnotation(Endpoint.class);
         if (endpoint == null) return null;
 
+        String path = preparePath(targetClass, endpoint);
+        List<PathVariableBinding> bindings = collectBindings(path);
+        HandlerMethod handler = prepareHandler(bean, sourceMethod, invocableMethod);
+        Map<String, PathSegmentMatcher> matchers = collectMatchers(sourceMethod, bindings);
+        RouteKey routeKey = new RouteKey(endpoint.method(), path, matchers);
+
+        return new RouteDefinition(routeKey, handler, bindings);
+    }
+
+    private String preparePath(Class<?> targetClass, Endpoint endpoint) {
         RoutePrefix prefix = targetClass.getAnnotation(RoutePrefix.class);
+        try {
+            return PreparePath.concatWithPrefix(prefix == null ? "" : prefix.pathPattern(), endpoint.pathPattern());
+        } catch (IllegalArgumentException e) {
+            throw new RouteDataProcessException("Некорректный шаблон маршрута", e);
+        }
+    }
 
-        String path = PreparePath.concatWithPrefix(prefix == null ? "" : prefix.pathPattern(), endpoint.pathPattern());
+    private List<PathVariableBinding> collectBindings(String path) {
+        List<PathVariableBinding> bindings = new ArrayList<>();
+        Set<String> names = new HashSet<>();
+        List<String> segments;
 
-        Map<String, PathVariableProcessor> parameters = new HashMap<>();
+        try {
+            segments = PreparePath.templateSegments(path);
+        } catch (IllegalArgumentException e) {
+            throw new RouteDataProcessException("Некорректный шаблон маршрута", e);
+        }
+
+        for (int i = 0; i < segments.size(); i++) {
+            if (!ParamKey.isPathVariable(segments.get(i))) continue;
+
+            String name = PreparePath.parameterName(segments.get(i));
+
+            if (!names.add(name))
+                throw new RouteDataProcessException("Повторное имя параметра в шаблоне пути: " + name);
+
+            bindings.add(new PathVariableBinding(i, name));
+        }
+        return List.copyOf(bindings);
+    }
+
+    private Map<String, PathSegmentMatcher> collectMatchers(Method method, List<PathVariableBinding> bindings) {
+        Map<String, PathSegmentMatcher> matchers = new HashMap<>();
         Set<String> names = new HashSet<>();
 
-        for (String segment : core.routeTree.RouteRegistry.segments(path)) {
-            if (segment.contains("{") || segment.contains("}")) {
-                if (!segment.matches("\\{[^{}\\s/]+\\}"))
-                    throw new RouteDataProcessException("Некорректный параметр пути: " + segment);
-
-                String name = segment.substring(1, segment.length() - 1);
-
-                if (!names.add(name))
-                    throw new RouteDataProcessException("Повторное имя параметра в шаблоне пути: " + name);
-            }
-        }
+        for (PathVariableBinding binding : bindings) names.add(binding.name());
 
         for (Parameter parameter : method.getParameters()) {
             PathVariable variable = parameter.getAnnotation(PathVariable.class);
-            ProcessedBy processed = parameter.getAnnotation(ProcessedBy.class);
 
-            if (variable == null) {
-                if (processed != null) throw new RouteDataProcessException("ProcessedBy требует PathVariable");
-                continue;
-            }
+            if (parameter.isAnnotationPresent(ProcessedBy.class) && variable == null
+                    && !parameter.isAnnotationPresent(RequestParam.class))
+                throw new RouteDataProcessException("ProcessedBy требует PathVariable или RequestParam: " + parameter);
 
-            String name = variable.value();
+            if (variable == null) continue;
 
-            if (name.isBlank() || !names.contains(name))
+            String name = PathVariableName.resolve(parameter);
+
+            if (!names.contains(name))
                 throw new RouteDataProcessException("Параметр пути не найден в шаблоне: " + name);
-
-            PathVariableProcessor processor = processed == null
-                    ? processors.getProcessor(parameter.getType())
-                    : processors.getCustomProcessor(processed.value());
-
-            if (processor == null) throw new RouteDataProcessException("Не найден обработчик типа: " + parameter.getType());
-
-            if (parameters.putIfAbsent(name, processor) != null)
+            if (matchers.putIfAbsent(name, processors.selectMatcher(parameter)) != null)
                 throw new RouteDataProcessException("Повторное имя параметра пути: " + name);
         }
 
-        RouteKey key = new RouteKey(endpoint.method(), path, new HashMap<>(parameters));
+        return Map.copyOf(matchers);
+    }
 
-        List<PathVariableBinding> bindings = new ArrayList<>();
-        String[] segments = core.routeTree.RouteRegistry.segments(path);
-
-        for (int i = 0; i < segments.length; i++) {
-            String segment = segments[i];
-
-            if (!core.model.ParamKey.isPathVariable(segment)) continue;
-
-            String name = segment.substring(1, segment.length() - 1);
-
-            PathVariableProcessor processor = parameters.getOrDefault(name, core.processors.StandardPathVariableProcessor.STRING);
-
-            bindings.add(new PathVariableBinding(i, name, processor));
-        }
-
-        HandlerMethod handler = new HandlerMethod(
+    private HandlerMethod prepareHandler(Object bean, Method sourceMethod, Method invocableMethod) {
+        return new HandlerMethod(
                 bean,
                 invocableMethod,
-                method,
-                java.util.Arrays.stream(method.getParameters())
-                        .map(resolvers::prepare)
-                        .toList()
+                sourceMethod,
+                Arrays.stream(sourceMethod.getParameters()).map(resolvers::prepare).toList()
         );
-
-        return new RouteDefinition(key, handler, bindings);
     }
 }

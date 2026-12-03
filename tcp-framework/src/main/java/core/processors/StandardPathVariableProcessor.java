@@ -8,7 +8,7 @@ import java.util.Map;
 
 import java.util.stream.Collectors;
 
-public enum StandardPathVariableProcessor implements PathVariableProcessor {
+public enum StandardPathVariableProcessor implements PathVariableProcessor<Object> {
     INTEGER(Integer.class, int.class) {
         @Override
         public Object parse(String value) {
@@ -44,14 +44,16 @@ public enum StandardPathVariableProcessor implements PathVariableProcessor {
     DOUBLE(Double.class, double.class) {
         @Override
         public Object parse(String value) {
-            return Double.valueOf(value);
+            Double result = Double.valueOf(value);
+            if (result.isInfinite() && !isExplicitInfinity(value)) throw new NumberFormatException("Переполнение Double");
+            return result;
         }
 
         @Override
         public boolean matches(String value) {
             try {
-                Double parsed = Double.valueOf(value);
-                return !parsed.isInfinite() || isExplicitInfinity(value);
+                parse(value);
+                return true;
             } catch (NumberFormatException | NullPointerException e) {
                 return false;
             }
@@ -60,14 +62,16 @@ public enum StandardPathVariableProcessor implements PathVariableProcessor {
     FLOAT(Float.class, float.class) {
         @Override
         public Object parse(String value) {
-            return Float.valueOf(value);
+            Float result = Float.valueOf(value);
+            if (result.isInfinite() && !isExplicitInfinity(value)) throw new NumberFormatException("Переполнение Float");
+            return result;
         }
 
         @Override
         public boolean matches(String value) {
             try {
-                Float parsed = Float.valueOf(value);
-                return !parsed.isInfinite() || isExplicitInfinity(value);
+                parse(value);
+                return true;
             } catch (NumberFormatException | NullPointerException e) {
                 return false;
             }

@@ -1,5 +1,5 @@
 package core.processors;
 
-public interface PathVariableProcessor
-        extends PathSegmentMatcher, ValueParser<Object> {
+public interface PathVariableProcessor<T>
+        extends PathSegmentMatcher, ValueParser<T> {
 }

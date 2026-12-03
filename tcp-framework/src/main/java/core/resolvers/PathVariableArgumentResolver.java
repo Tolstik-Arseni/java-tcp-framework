@@ -1,12 +1,24 @@
 package core.resolvers;
 
 import annotations.PathVariable;
+import config.PathVariableProcessorRegistry;
 import core.interfaces.ArgumentResolver;
 import core.interfaces.PreparedArgumentResolver;
+import core.processors.PathSegmentMatcher;
+import core.processors.ValueParser;
+import exceptions.RouteDataProcessException;
+import utils.ParserTypes;
+import utils.PathVariableName;
 
 import java.lang.reflect.Parameter;
 
 public class PathVariableArgumentResolver implements ArgumentResolver {
+    private final PathVariableProcessorRegistry processors;
+
+    public PathVariableArgumentResolver(PathVariableProcessorRegistry processors) {
+        this.processors = processors;
+    }
+
     @Override
     public boolean supports(Parameter parameter) {
         return parameter.isAnnotationPresent(PathVariable.class);
@@ -14,33 +26,19 @@ public class PathVariableArgumentResolver implements ArgumentResolver {
 
     @Override
     public PreparedArgumentResolver prepare(Parameter parameter) {
-        String name = parameter.getAnnotation(PathVariable.class).value();
+        String name = PathVariableName.resolve(parameter);
 
         Class<?> targetType = parameter.getType();
-        Class<?> boxedType = box(targetType);
+        ValueParser<?> parser = processors.select(parameter, targetType);
 
-        return context -> {
-            Object value = context.getMatchResult().getParams().get(name);
+        if (!(parser instanceof PathSegmentMatcher))
+            throw new RouteDataProcessException("Обработчик параметра пути должен поддерживать сопоставление: " + parameter);
 
-            if (value == null || !boxedType.isInstance(value))
-                throw new exceptions.RequestProcessException(
-                        "Ошибка обработки параметра пути", null, 500,
-                        "Результат обработчика несовместим с типом параметра"
-                );
-
-            return value;
-        };
-    }
-
-    private Class<?> box(Class<?> type) {
-        if (type == int.class) return Integer.class;
-        if (type == long.class) return Long.class;
-        if (type == double.class) return Double.class;
-        if (type == float.class) return Float.class;
-        if (type == boolean.class) return Boolean.class;
-        if (type == byte.class) return Byte.class;
-        if (type == short.class) return Short.class;
-        if (type == char.class) return Character.class;
-        return type;
+        return context -> ParserTypes.parse(
+                parser,
+                context.getMatchResult().params().get(name),
+                targetType,
+                parameter
+        );
     }
 }

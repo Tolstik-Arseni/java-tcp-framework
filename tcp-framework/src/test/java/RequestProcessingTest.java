@@ -35,7 +35,7 @@ public class RequestProcessingTest {
                 })
                 .exceptionMapper(mapper)
                 .controller(new Controller()).build()) {
-            Response response = framework.handle(new RequestFrame(RequestMethod.GET, "/failure", null, null, null));
+            Response response = framework.handle(new RequestFrame(RequestMethod.GET, "/failure", null, null));
             assertEquals(422, response.getStatus());
             assertEquals(List.of("before", "after"), events);
         }
@@ -46,14 +46,14 @@ public class RequestProcessingTest {
         try (Framework framework = Framework.builder()
                 .middleware((context, chain) -> new Response(202, "Stopped", null))
                 .controller(new Controller()).build()) {
-            assertEquals(202, framework.handle(new RequestFrame(RequestMethod.GET, "/ok", null, null, null)).getStatus());
+            assertEquals(202, framework.handle(new RequestFrame(RequestMethod.GET, "/ok", null, null)).getStatus());
         }
     }
 
     @Test
     void unexpectedControllerExceptionDoesNotExposeDetails() throws Exception {
         try (Framework framework = Framework.builder().controller(new Controller()).build()) {
-            Response response = framework.handle(new RequestFrame(RequestMethod.GET, "/failure", null, null, null));
+            Response response = framework.handle(new RequestFrame(RequestMethod.GET, "/failure", null, null));
             assertEquals(500, response.getStatus());
             assertEquals(null, response.getBody());
         }

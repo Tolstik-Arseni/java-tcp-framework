@@ -4,6 +4,7 @@ import annotations.TcpController;
 import core.interfaces.ControllerProvider;
 import core.model.ControllerDefinition;
 import org.springframework.aop.support.AopUtils;
+import org.springframework.beans.factory.config.SingletonBeanRegistry;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 
@@ -21,9 +22,12 @@ public class SpringControllerProvider implements ControllerProvider {
         List<ControllerDefinition> controllers = new ArrayList<>();
 
         for (String name : context.getBeanDefinitionNames()) {
-            Class<?> type = context.getType(name);
+            Object existing = context.getAutowireCapableBeanFactory() instanceof SingletonBeanRegistry registry
+                    ? registry.getSingleton(name) : null;
+            boolean controller = existing != null
+                    && AnnotatedElementUtils.hasAnnotation(AopUtils.getTargetClass(existing), TcpController.class);
 
-            if (type == null || !AnnotatedElementUtils.hasAnnotation(type, TcpController.class)) continue;
+            if (!controller && context.findAnnotationOnBean(name, TcpController.class) == null) continue;
 
             Object bean = context.getBean(name);
             Class<?> target = AopUtils.getTargetClass(bean);

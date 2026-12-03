@@ -66,15 +66,21 @@ public class DealItem {
     public DealItem(Deal deal, int positionNo, ServiceOffering service, BigDecimal quantity) {
         this.deal = Objects.requireNonNull(deal, "Сделка обязательна");
         this.service = Objects.requireNonNull(service, "Услуга обязательна");
+
         if (deal.getStage().isClosed())
             throw new IllegalStateException("Нельзя изменить состав закрытой сделки");
+
         if (!service.isActive())
             throw new IllegalArgumentException("Услуга недоступна для новых предложений");
+
         this.id = new DealItemId(deal.getId(), positionNo);
         this.quantity = Objects.requireNonNull(quantity, "Количество обязательно");
+
         if (quantity.signum() <= 0)
             throw new IllegalArgumentException("Количество должно быть больше нуля");
+
         this.agreedPrice = Objects.requireNonNull(service.getBasePrice(), "Базовая стоимость обязательна");
+
         if (agreedPrice.signum() < 0)
             throw new IllegalArgumentException("Цена не может быть отрицательной");
     }
@@ -86,13 +92,18 @@ public class DealItem {
     void revise(BigDecimal quantity, BigDecimal agreedPrice, String priceChangeReason) {
         if (deal.getStage().isClosed())
             throw new IllegalStateException("Нельзя изменить состав закрытой сделки");
+
         if (deleted) throw new IllegalStateException("Удалённую позицию нельзя изменять");
+
         Objects.requireNonNull(quantity, "Количество обязательно");
         Objects.requireNonNull(agreedPrice, "Цена обязательна");
+
         if (quantity.signum() <= 0)
             throw new IllegalArgumentException("Количество должно быть больше нуля");
+
         if (agreedPrice.signum() < 0)
             throw new IllegalArgumentException("Цена не может быть отрицательной");
+
         if (this.agreedPrice.compareTo(agreedPrice) != 0
                 && (priceChangeReason == null || priceChangeReason.isBlank()))
             throw new IllegalArgumentException("Укажите причину изменения цены");
@@ -104,7 +115,9 @@ public class DealItem {
     void markDeleted() {
         if (deal.getStage().isClosed())
             throw new IllegalStateException("Нельзя изменить состав закрытой сделки");
+
         if (deleted) throw new IllegalStateException("Позиция уже удалена");
+
         deleted = true;
     }
 

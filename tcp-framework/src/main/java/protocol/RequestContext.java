@@ -2,9 +2,14 @@ package protocol;
 
 import core.model.MatchResult;
 import enums.RequestMethod;
+import exceptions.RequestProcessException;
 import lombok.Getter;
 
-import java.util.HashMap;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Getter
@@ -12,33 +17,38 @@ public class RequestContext {
     private final RequestFrame requestFrame;
     private final RequestMethod type;
     private final String path;
-    private final Map<String, String> queryParams;
+    private final Map<String, List<String>> queryParams;
     private final String rawBody;
     private final MatchResult matchResult;
 
-    public RequestContext(RequestFrame requestFrame, MatchResult matchResult) {
+    public RequestContext(RequestFrame requestFrame, MatchResult matchResult, String path) {
         this.requestFrame = requestFrame;
         this.type = requestFrame.method();
-
-        String rawPath = requestFrame.path() == null ? "" : requestFrame.path().trim();
-        this.path = rawPath.split("\\?", 2)[0];
-
-        this.queryParams = parseQueryParams(requestFrame.query());
+        String[] parts = requestFrame.path().split("\\?", 2);
+        this.path = parts[0].startsWith("/") ? "/" + path : path;
+        this.queryParams = parseQueryParams(parts.length == 2 ? parts[1] : "");
         this.rawBody = requestFrame.body() == null ? "" : requestFrame.body();
-
         this.matchResult = matchResult;
     }
 
-    private Map<String, String> parseQueryParams(String query) {
-        Map<String, String> params = new HashMap<>();
-        if (query == null || query.isBlank()) return Map.of();
+    private Map<String, List<String>> parseQueryParams(String query) {
+        Map<String, List<String>> params = new LinkedHashMap<>();
+        if (query.isEmpty()) return Map.of();
 
-        for (String param : query.split("&+")) {
-            String[] keyValue = param.trim().split("=", 2);
-            if (keyValue[0].isBlank()) continue;
-            params.put(keyValue[0].trim(), keyValue.length > 1 ? keyValue[1].trim() : "");
+        try {
+            for (String param : query.split("&", -1)) {
+                String[] pair = param.split("=", 2);
+                String name = URLDecoder.decode(pair[0], StandardCharsets.UTF_8);
+                String value = URLDecoder.decode(pair.length > 1 ? pair[1] : "", StandardCharsets.UTF_8);
+                if (name.isBlank()) throw new IllegalArgumentException("Пустое имя параметра запроса");
+                params.computeIfAbsent(name, key -> new ArrayList<>()).add(value);
+            }
+        } catch (IllegalArgumentException e) {
+            throw new RequestProcessException("Bad Request", e, 400, "Некорректные параметры запроса");
         }
 
-        return Map.copyOf(params);
+        Map<String, List<String>> result = new LinkedHashMap<>();
+        params.forEach((name, values) -> result.put(name, List.copyOf(values)));
+        return Map.copyOf(result);
     }
 }

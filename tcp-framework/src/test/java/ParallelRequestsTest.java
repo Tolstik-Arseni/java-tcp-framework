@@ -25,7 +25,7 @@ class ParallelRequestsTest {
             for (int i = 0; i < 100; i++) {
                 long id = i;
                 results.add(executor.submit(() -> framework.handle(new RequestFrame(
-                        RequestMethod.GET, "/values/" + id, null, null, null)).getBody()));
+                        RequestMethod.GET, "/values/" + id, null, null)).getBody()));
             }
             for (int i = 0; i < results.size(); i++)
                 assertEquals((long) i, results.get(i).get(5, TimeUnit.SECONDS));

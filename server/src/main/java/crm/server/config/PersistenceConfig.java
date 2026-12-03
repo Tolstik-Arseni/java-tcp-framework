@@ -30,6 +30,7 @@ public class PersistenceConfig {
         config.setPassword(env.getRequiredProperty("db.password"));
         config.setDriverClassName(env.getRequiredProperty("db.driver"));
         config.setMaximumPoolSize(env.getProperty("db.pool.maximumSize", Integer.class, 10));
+
         return new HikariDataSource(config);
     }
 
@@ -44,6 +45,7 @@ public class PersistenceConfig {
         properties.setProperty("hibernate.hbm2ddl.auto", env.getProperty("hibernate.hbm2ddl.auto", "validate"));
         properties.setProperty("hibernate.show_sql", env.getProperty("hibernate.show_sql", "false"));
         factory.setJpaProperties(properties);
+
         return factory;
     }
 

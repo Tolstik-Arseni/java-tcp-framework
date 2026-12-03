@@ -56,9 +56,13 @@ public class DealService {
     @Transactional(readOnly = true)
     public DealView getDeal(UUID dealId) {
         User actor = currentUser();
+
         Deal deal = deals.findById(dealId).orElseThrow(() -> new IllegalArgumentException("Сделка не найдена"));
+
         checkReadAccess(deal, actor);
+
         List<DealItem> proposal = items.findAllByIdDealIdAndDeletedFalseOrderByIdPositionNo(dealId);
+
         List<DealItemView> itemViews = proposal.stream().map(item -> DealItemView.builder()
                 .positionNo(item.getId().getPositionNo())
                 .serviceId(item.getService().getId())
@@ -68,6 +72,7 @@ public class DealService {
                 .amount(item.getAmount())
                 .version(item.getVersion())
                 .build()).toList();
+
         return DealView.builder()
                 .id(deal.getId())
                 .customerId(deal.getCustomer().getId())
@@ -89,8 +94,10 @@ public class DealService {
     @Transactional(readOnly = true)
     public List<DealSummary> getMyActiveDeals() {
         User actor = currentUser();
+
         if (actor.getRole() != UserRole.MANAGER && actor.getRole() != UserRole.TEAM_LEAD)
             throw new AccessDeniedException("Недостаточно прав для просмотра своих сделок");
+
         return deals.findActiveByOwnerId(actor.getId()).stream().map(deal -> DealSummary.builder()
                 .id(deal.getId())
                 .customerId(deal.getCustomer().getId())
@@ -104,9 +111,13 @@ public class DealService {
     @Transactional
     public void addItem(UUID dealId, long expectedVersion, UUID serviceId, BigDecimal quantity) {
         User actor = currentUser();
+
         Deal deal = itemChangeDeal(dealId, expectedVersion, actor);
+
         int position = Math.addExact(items.findLastPositionNo(dealId), 1);
+
         ServiceOffering service = offerings.getAvailableForDeal(serviceId);
+
         items.save(new DealItem(deal, position, service, quantity));
     }
 
@@ -228,6 +239,7 @@ public class DealService {
         Deal deal = deals.findForItemChange(id).orElseThrow(() -> new IllegalArgumentException("Сделка не найдена"));
         checkAccess(deal, actor);
         checkVersion(deal, expectedVersion);
+
         if (deal.getStage().isClosed())
             throw new IllegalStateException("Нельзя изменить состав закрытой сделки");
         return deal;
@@ -235,22 +247,28 @@ public class DealService {
 
     private User currentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
         if (authentication == null || !authentication.isAuthenticated() || authentication instanceof AnonymousAuthenticationToken)
             throw new AuthenticationCredentialsNotFoundException("Требуется вход в систему");
+
         User user = users.findByLogin(authentication.getName())
                 .orElseThrow(() -> new AccessDeniedException("Учётная запись не найдена"));
+
         if (!user.isActive()) throw new AccessDeniedException("Учётная запись заблокирована");
+
         return user;
     }
 
     private void checkAccess(Deal deal, User actor) {
         boolean ownDeal = actor.getId().equals(deal.getOwner().getId());
+
         if (actor.getRole() != UserRole.TEAM_LEAD && !(actor.getRole() == UserRole.MANAGER && ownDeal))
             throw new AccessDeniedException("Недостаточно прав для изменения сделки");
     }
 
     private void checkReadAccess(Deal deal, User actor) {
         if (actor.getRole() == UserRole.ADMIN) return;
+
         checkAccess(deal, actor);
     }
 

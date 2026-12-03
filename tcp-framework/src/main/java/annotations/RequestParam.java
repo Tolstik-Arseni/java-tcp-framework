@@ -9,5 +9,6 @@ import java.lang.annotation.Target;
 @Target(ElementType.PARAMETER)
 public @interface RequestParam {
     String name();
-    String defaultValue() default "";
+    boolean required() default true;
+    String defaultValue() default ValueConstants.DEFAULT_NONE;
 }

@@ -6,6 +6,7 @@ import org.springframework.security.authentication.AuthenticationCredentialsNotF
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
+import utils.ParserTypes;
 
 import java.lang.reflect.Parameter;
 
@@ -17,7 +18,8 @@ public class SpringAuthArgumentResolver implements ArgumentResolver {
     public PreparedArgumentResolver prepare(Parameter parameter) {
         String claim = parameter.getAnnotation(Auth.class).value();
 
-        Class<?> type = box(parameter.getType());
+        Class<?> type = ParserTypes.box(parameter.getType());
+
         return context -> {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
@@ -28,19 +30,9 @@ public class SpringAuthArgumentResolver implements ArgumentResolver {
 
             if (value == null || !type.isInstance(value))
                 throw new AuthenticationCredentialsNotFoundException("Отсутствует claim необходимого типа");
+
             return value;
         };
     }
 
-    private Class<?> box(Class<?> type) {
-        if (type == int.class) return Integer.class;
-        if (type == long.class) return Long.class;
-        if (type == double.class) return Double.class;
-        if (type == float.class) return Float.class;
-        if (type == boolean.class) return Boolean.class;
-        if (type == byte.class) return Byte.class;
-        if (type == short.class) return Short.class;
-        if (type == char.class) return Character.class;
-        return type;
-    }
 }

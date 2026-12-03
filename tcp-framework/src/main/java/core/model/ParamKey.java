@@ -9,8 +9,7 @@ import java.util.Objects;
 public class ParamKey extends NodeKey {
     private final PathSegmentMatcher matcher;
 
-    public ParamKey(String prefix, PathSegmentMatcher matcher) {
-        super("");
+    public ParamKey(PathSegmentMatcher matcher) {
         this.matcher = Objects.requireNonNull(matcher);
     }
 

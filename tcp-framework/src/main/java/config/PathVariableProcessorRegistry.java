@@ -1,18 +1,23 @@
 package config;
 
-import core.processors.PathVariableProcessor;
+import annotations.ProcessedBy;
+import core.processors.PathSegmentMatcher;
 import core.processors.StandardPathVariableProcessor;
+import core.processors.ValueParser;
 import exceptions.PathVariableProcessingException;
+import exceptions.RouteDataProcessException;
+import utils.ParserTypes;
 
+import java.lang.reflect.Parameter;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
 public class PathVariableProcessorRegistry {
-    private final Map<Class<?>, PathVariableProcessor> defaultProcessors = new HashMap<>();
-    private final Map<Class<? extends PathVariableProcessor>, PathVariableProcessor> customProcessors = new HashMap<>();
+    private final Map<Class<?>, ValueParser<?>> defaultProcessors = new HashMap<>();
+    private final Map<Class<? extends ValueParser<?>>, ValueParser<?>> customProcessors = new HashMap<>();
 
-    public void register(Class<?> targetType, PathVariableProcessor processor) {
+    public void register(Class<?> targetType, ValueParser<?> processor) {
         Objects.requireNonNull(targetType);
         Objects.requireNonNull(processor);
 
@@ -22,16 +27,34 @@ public class PathVariableProcessorRegistry {
         defaultProcessors.put(targetType, processor);
     }
 
-    public PathVariableProcessor getProcessor(Class<?> type) {
-        PathVariableProcessor standard = StandardPathVariableProcessor.getIfStandard(type);
+    public ValueParser<?> getProcessor(Class<?> type) {
+        ValueParser<?> standard = StandardPathVariableProcessor.getIfStandard(type);
         return standard != null ? standard : defaultProcessors.get(type);
     }
 
-    public PathVariableProcessor getCustomProcessor(Class<? extends PathVariableProcessor> type) {
-        return customProcessors.computeIfAbsent(type, this::createProcessor);
+    public ValueParser<?> select(Parameter parameter, Class<?> targetType) {
+        ProcessedBy annotation = parameter.getAnnotation(ProcessedBy.class);
+        ValueParser<?> parser = annotation == null
+                ? getProcessor(targetType)
+                : customProcessors.computeIfAbsent(annotation.value(), this::createProcessor);
+
+        if (parser == null)
+            throw new RouteDataProcessException("Не найден обработчик типа: " + targetType.getTypeName());
+
+        ParserTypes.validate(parser, targetType, parameter);
+        return parser;
     }
 
-    private PathVariableProcessor createProcessor(Class<? extends PathVariableProcessor> type) {
+    public PathSegmentMatcher selectMatcher(Parameter parameter) {
+        ValueParser<?> parser = select(parameter, parameter.getType());
+
+        if (!(parser instanceof PathSegmentMatcher matcher))
+            throw new RouteDataProcessException("Обработчик параметра пути должен поддерживать сопоставление: " + parameter);
+
+        return matcher;
+    }
+
+    private ValueParser<?> createProcessor(Class<? extends ValueParser<?>> type) {
         try {
             return type.getDeclaredConstructor().newInstance();
         } catch (ReflectiveOperationException e) {

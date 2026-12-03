@@ -9,7 +9,7 @@ import java.lang.reflect.InvocationTargetException;
 
 public class RequestDispatcher {
     public Response dispatch(RequestContext context) throws Exception {
-        HandlerMethod handler = context.getMatchResult().getHandlerMethod();
+        HandlerMethod handler = context.getMatchResult().handlerMethod();
 
         Object[] arguments = new Object[handler.resolvers().size()];
 
@@ -19,7 +19,7 @@ public class RequestDispatcher {
         }
 
         try {
-            Object result = handler.method().invoke(handler.bean(), arguments);
+            Object result = handler.invocableMethod().invoke(handler.bean(), arguments);
 
             if (result instanceof Response response) return response;
 

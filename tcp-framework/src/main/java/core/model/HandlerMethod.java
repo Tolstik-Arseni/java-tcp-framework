@@ -7,14 +7,10 @@ import java.util.List;
 
 public record HandlerMethod(
         Object bean,
-        Method method,
+        Method invocableMethod,
         Method sourceMethod,
         List<PreparedArgumentResolver> resolvers
 ) {
-    public HandlerMethod(Object bean, Method method, List<PreparedArgumentResolver> resolvers) {
-        this(bean, method, method, resolvers);
-    }
-
     public HandlerMethod {
         resolvers = List.copyOf(resolvers);
     }

@@ -62,8 +62,11 @@ class SpringIntegrationTest {
 
     @Test
     void rejectsUnprotectedPreAuthorizeConfiguration() {
-        assertThrows(IllegalStateException.class, () -> Framework.builder().controller(new Controller()).build());
-        assertThrows(IllegalStateException.class, () -> Framework.builder().controller(new InterfaceProtectedController()).build());
+        try (Framework framework = Framework.builder().controller(new InterfaceProtectedController()).build()) {
+            assertEquals(200, framework.handle(request("/interface", null)).getStatus());
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
         AuthenticationManager manager = authentication -> authentication;
         assertThrows(IllegalStateException.class, () -> Framework.builder()
                 .plugin(new SpringSecurityPlugin(manager)).controller(new Controller()).build());
@@ -93,7 +96,109 @@ class SpringIntegrationTest {
         }
     }
 
+    public interface JdkApi {
+        String endpoint(String subject);
+    }
+
+    @TcpController
+    public static class JdkController implements JdkApi {
+        @Endpoint(method = RequestMethod.GET, pathPattern = "/jdk")
+        @PreAuthorize("hasRole('ADMIN')")
+        public String endpoint(@Auth("sub") String subject) { return subject; }
+    }
+
+    @Configuration
+    @EnableMethodSecurity
+    static class JdkConfig {
+        @Bean JdkApi jdkController() { return new JdkController(); }
+    }
+
+    @Test
+    void registersAndInvokesJdkProxy() throws Exception {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(JdkConfig.class)) {
+            AuthenticationManager manager = authentication -> {
+                Jwt jwt = Jwt.withTokenValue("token").header("alg", "test").claim("sub", "jdk-user").build();
+                return new JwtAuthenticationToken(jwt, List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+            };
+            try (Framework framework = Framework.builder()
+                    .plugin(new SpringPlugin(context))
+                    .plugin(new SpringSecurityPlugin(manager)).build()) {
+                Response response = framework.handle(request("/jdk", "token"));
+                assertEquals(200, response.getStatus());
+                assertEquals("jdk-user", response.getBody());
+            }
+        }
+    }
+
+    @TcpController
+    public static class PartiallySecuredController {
+        @Endpoint(method = RequestMethod.GET, pathPattern = "/partial")
+        @PreAuthorize("hasRole('ADMIN')")
+        @org.springframework.security.access.annotation.Secured("ROLE_ADMIN")
+        public String endpoint() { return "ok"; }
+    }
+
+    @Configuration
+    @EnableMethodSecurity(prePostEnabled = false, securedEnabled = true)
+    static class PartialSecurityConfig {
+        @Bean PartiallySecuredController partialController() { return new PartiallySecuredController(); }
+    }
+
+    @Test
+    void rejectsAnotherAdvisorWhenPreAuthorizeIsDisabled() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(PartialSecurityConfig.class)) {
+            AuthenticationManager manager = authentication -> authentication;
+            assertThrows(IllegalStateException.class, () -> Framework.builder()
+                    .plugin(new SpringPlugin(context))
+                    .plugin(new SpringSecurityPlugin(manager)).build());
+        }
+    }
+
+    public record SecuredDto(@jakarta.validation.constraints.NotBlank String name) { }
+
+    public interface SecuredDtoApi {
+        String create(SecuredDto dto);
+    }
+
+    @TcpController
+    public static class SecuredDtoController implements SecuredDtoApi {
+        @Endpoint(method = RequestMethod.POST, pathPattern = "/secured-dto")
+        @PreAuthorize("hasRole('ADMIN')")
+        public String create(@annotations.RequestBody @jakarta.validation.Valid SecuredDto dto) {
+            return dto.name();
+        }
+    }
+
+    @Configuration
+    @EnableMethodSecurity
+    static class SecuredDtoConfig {
+        @Bean SecuredDtoApi securedDtoController() { return new SecuredDtoController(); }
+    }
+
+    @Test
+    void validatesDtoForProtectedJdkProxy() throws Exception {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext(SecuredDtoConfig.class);
+             var factory = jakarta.validation.Validation.byDefaultProvider().configure()
+                     .messageInterpolator(new org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator())
+                     .buildValidatorFactory()) {
+            AuthenticationManager manager = authentication -> {
+                Jwt jwt = Jwt.withTokenValue("token").header("alg", "test").claim("sub", "user").build();
+                return new JwtAuthenticationToken(jwt, List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+            };
+            try (Framework framework = Framework.builder()
+                    .plugin(new SpringPlugin(context))
+                    .plugin(new SpringSecurityPlugin(manager))
+                    .plugin(new integration.validation.JakartaValidationPlugin(factory.getValidator())).build()) {
+                Response invalid = framework.handle(new RequestFrame(RequestMethod.POST, "/secured-dto", "{\"name\":\"\"}", "token"));
+                assertEquals(400, invalid.getStatus());
+                Response valid = framework.handle(new RequestFrame(RequestMethod.POST, "/secured-dto", "{\"name\":\"ok\"}", "token"));
+                assertEquals(200, valid.getStatus());
+                assertEquals("ok", valid.getBody());
+            }
+        }
+    }
+
     private RequestFrame request(String path, String token) {
-        return new RequestFrame(RequestMethod.GET, path, null, null, token);
+        return new RequestFrame(RequestMethod.GET, path, null, token);
     }
 }

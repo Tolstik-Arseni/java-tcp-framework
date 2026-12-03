@@ -57,6 +57,6 @@ class JwtIntegrationTest {
     }
 
     private RequestFrame request(String token) {
-        return new RequestFrame(RequestMethod.GET, "/subject", null, null, token);
+        return new RequestFrame(RequestMethod.GET, "/subject", null, token);
     }
 }

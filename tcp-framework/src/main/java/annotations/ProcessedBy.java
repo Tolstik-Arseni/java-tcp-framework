@@ -1,6 +1,6 @@
 package annotations;
 
-import core.processors.PathVariableProcessor;
+import core.processors.ValueParser;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -10,5 +10,5 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.PARAMETER)
 public @interface ProcessedBy {
-    Class<? extends PathVariableProcessor> value();
+    Class<? extends ValueParser<?>> value();
 }
