@@ -29,6 +29,8 @@ try (Framework framework = Framework.builder()
 
 Каждый запрос и ответ — отдельная строка JSON в UTF-8. Поля запроса: `method`, `path`, `body`, `token`; query передаётся в `path`. Поле `body` — строка с JSON тела, а `token` содержит сам токен, без префикса Bearer. Пример:
 
+Необязательное поле `metadata` содержит строковые пары имя–значение, доступные приложению через `RequestContext.getRequestFrame().metadata()`. При отсутствии поля используется пустая неизменяемая карта; назначение отдельных метаданных определяется приложением.
+
 ```json
 {"method":"GET","path":"/users/42?tag=java&tag=tcp"}
 ```

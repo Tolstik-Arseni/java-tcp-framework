@@ -5,4 +5,4 @@ import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Builder;
 
 @Builder
-public record RemoveDealItemRequest(@NotNull @PositiveOrZero Long expectedVersion) { }
+public record RemoveDealItemRequest(@NotNull @PositiveOrZero Long expectedVersion, String proposalChangeReason) { }

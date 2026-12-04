@@ -13,6 +13,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import lombok.Getter;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -21,6 +22,7 @@ import java.util.UUID;
 @Table(name = "notification", indexes = @Index(name = "idx_notification_recipient_read", columnList = "recipient_id, is_read"),
         uniqueConstraints = @UniqueConstraint(name = "uq_notification_recipient_event", columnNames = {"recipient_id", "event_id"}))
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Getter
 public class Notification {
     @Id
     @GeneratedValue
@@ -51,5 +53,9 @@ public class Notification {
         this.type = type;
         this.message = message;
         this.createdAt = createdAt;
+    }
+
+    public void markRead() {
+        read = true;
     }
 }

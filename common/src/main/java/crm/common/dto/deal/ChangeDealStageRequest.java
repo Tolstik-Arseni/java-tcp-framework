@@ -9,5 +9,6 @@ import lombok.Builder;
 public record ChangeDealStageRequest(
         @NotBlank String stage,
         String reason,
-        @NotNull @PositiveOrZero Long expectedVersion
+        @NotNull @PositiveOrZero Long expectedVersion,
+        @NotNull @PositiveOrZero Long expectedProposalRevision
 ) { }

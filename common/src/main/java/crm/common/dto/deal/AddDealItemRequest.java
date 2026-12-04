@@ -13,5 +13,6 @@ import java.util.UUID;
 public record AddDealItemRequest(
         @NotNull UUID serviceId,
         @NotNull @DecimalMin(value = "0", inclusive = false) @Digits(integer = 10, fraction = 2) BigDecimal quantity,
-        @NotNull @PositiveOrZero Long expectedVersion
+        @NotNull @PositiveOrZero Long expectedVersion,
+        String proposalChangeReason
 ) { }

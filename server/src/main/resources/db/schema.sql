@@ -9,15 +9,37 @@ CREATE TABLE crm_user (
     version BIGINT NOT NULL
 );
 
+CREATE TABLE user_session (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES crm_user(id),
+    created_at TIMESTAMPTZ NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    revoked_at TIMESTAMPTZ
+);
+CREATE INDEX idx_user_session_user ON user_session(user_id);
+
+CREATE TABLE processed_request (
+    request_id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES crm_user(id),
+    command VARCHAR(100) NOT NULL,
+    request_hash VARCHAR(128) NOT NULL,
+    response TEXT,
+    processed_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX idx_processed_request_user ON processed_request(user_id);
+
 CREATE TABLE customer (
     id UUID PRIMARY KEY,
     owner_id UUID NOT NULL REFERENCES crm_user(id),
     name VARCHAR(200) NOT NULL,
     industry VARCHAR(100),
     domain VARCHAR(253),
+    archived BOOLEAN NOT NULL DEFAULT FALSE,
     version BIGINT NOT NULL
 );
 CREATE INDEX idx_customer_owner ON customer(owner_id);
+CREATE INDEX idx_customer_name_normalized ON customer(lower(trim(name) COLLATE "und-x-icu"));
+CREATE INDEX idx_customer_domain_normalized ON customer(lower(trim(domain) COLLATE "und-x-icu"));
 
 CREATE TABLE contact_person (
     id UUID PRIMARY KEY,
@@ -31,6 +53,8 @@ CREATE TABLE contact_person (
     CONSTRAINT uq_contact_customer_id UNIQUE (customer_id, id)
 );
 CREATE INDEX idx_contact_customer ON contact_person(customer_id);
+CREATE INDEX idx_contact_email_normalized ON contact_person(lower(trim(email) COLLATE "und-x-icu"));
+CREATE INDEX idx_contact_phone_digits ON contact_person(regexp_replace(phone, '[^0-9]', '', 'g'));
 CREATE UNIQUE INDEX uq_contact_primary_per_customer ON contact_person(customer_id) WHERE is_primary = TRUE;
 
 CREATE TABLE lead (
@@ -49,6 +73,10 @@ CREATE TABLE lead (
     version BIGINT NOT NULL
 );
 CREATE INDEX idx_lead_owner_status ON lead(owner_id, status);
+CREATE INDEX idx_lead_name_normalized ON lead(lower(trim(organization_name) COLLATE "und-x-icu"));
+CREATE INDEX idx_lead_email_normalized ON lead(lower(trim(email) COLLATE "und-x-icu"));
+CREATE INDEX idx_lead_domain_normalized ON lead(split_part(lower(trim(email) COLLATE "und-x-icu"), '@', 2));
+CREATE INDEX idx_lead_phone_digits ON lead(regexp_replace(phone, '[^0-9]', '', 'g'));
 
 CREATE TABLE service_offering (
     id UUID PRIMARY KEY,
@@ -67,10 +95,12 @@ CREATE TABLE deal (
     contact_id UUID,
     title VARCHAR(200) NOT NULL,
     stage VARCHAR(24) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     planned_close DATE,
     closed_at TIMESTAMPTZ,
     final_amount NUMERIC(14, 2),
     loss_reason TEXT,
+    proposal_revision BIGINT NOT NULL DEFAULT 0 CHECK (proposal_revision >= 0),
     version BIGINT NOT NULL,
     CONSTRAINT fk_deal_contact_customer FOREIGN KEY (customer_id, contact_id)
         REFERENCES contact_person(customer_id, id)
@@ -80,6 +110,27 @@ CREATE INDEX idx_deal_customer ON deal(customer_id);
 CREATE INDEX idx_deal_contact ON deal(contact_id);
 CREATE INDEX idx_deal_planned_close ON deal(planned_close);
 ALTER TABLE lead ADD CONSTRAINT fk_lead_converted_deal FOREIGN KEY (converted_deal_id) REFERENCES deal(id);
+
+CREATE TABLE task (
+    id UUID PRIMARY KEY,
+    author_id UUID NOT NULL REFERENCES crm_user(id),
+    assignee_id UUID NOT NULL REFERENCES crm_user(id),
+    lead_id UUID REFERENCES lead(id),
+    customer_id UUID REFERENCES customer(id),
+    deal_id UUID REFERENCES deal(id),
+    title VARCHAR(200) NOT NULL,
+    due_at TIMESTAMPTZ NOT NULL,
+    due_revision BIGINT NOT NULL DEFAULT 0,
+    kind VARCHAR(24) NOT NULL DEFAULT 'GENERAL',
+    priority VARCHAR(24) NOT NULL,
+    status VARCHAR(24) NOT NULL,
+    result TEXT,
+    cancel_reason TEXT,
+    version BIGINT NOT NULL,
+    CONSTRAINT ck_task_one_target CHECK (num_nonnulls(lead_id, customer_id, deal_id) = 1)
+);
+CREATE INDEX idx_task_customer_status ON task(customer_id, status);
+CREATE INDEX idx_task_assignee_status_due ON task(assignee_id, status, due_at);
 
 CREATE TABLE deal_item (
     deal_id UUID NOT NULL REFERENCES deal(id),
@@ -104,6 +155,7 @@ CREATE TABLE interaction (
     occurred_at TIMESTAMPTZ NOT NULL,
     description TEXT NOT NULL,
     result TEXT,
+    proposal_revision BIGINT,
     version BIGINT NOT NULL,
     CONSTRAINT ck_interaction_one_target CHECK (
         (CASE WHEN lead_id IS NULL THEN 0 ELSE 1 END +
@@ -111,7 +163,7 @@ CREATE TABLE interaction (
          CASE WHEN deal_id IS NULL THEN 0 ELSE 1 END) = 1
     )
 );
-CREATE INDEX idx_interaction_deal_outcome ON interaction(deal_id, outcome);
+CREATE INDEX idx_interaction_deal_outcome ON interaction(deal_id, outcome, proposal_revision);
 CREATE INDEX idx_interaction_customer ON interaction(customer_id);
 CREATE INDEX idx_interaction_lead ON interaction(lead_id);
 CREATE INDEX idx_interaction_author ON interaction(author_id);

@@ -56,4 +56,14 @@ public class ServiceOffering {
     public void deactivate() {
         active = false;
     }
+
+    void revise(String name, String description, BigDecimal basePrice, boolean active) {
+        if (name == null || name.isBlank() || name.length() > 200 || basePrice == null || basePrice.signum() < 0
+                || basePrice.scale() > 2 || basePrice.precision() - basePrice.scale() > 12)
+            throw new IllegalArgumentException("Некорректное название или базовая стоимость услуги");
+        this.name = name;
+        this.description = description;
+        this.basePrice = basePrice;
+        this.active = active;
+    }
 }

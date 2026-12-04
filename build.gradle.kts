@@ -10,7 +10,10 @@ subprojects {
     }
     tasks.withType<JavaCompile>().configureEach { options.encoding = "UTF-8"; options.release.set(21) }
     tasks.withType<ProcessResources>().configureEach { filteringCharset = "UTF-8" }
-    tasks.withType<Test>().configureEach { useJUnitPlatform() }
+    tasks.withType<Test>().configureEach {
+        useJUnitPlatform()
+        systemProperty("file.encoding", "UTF-8")
+    }
     dependencies {
         "compileOnly"(rootProject.libs.lombok)
         "annotationProcessor"(rootProject.libs.lombok)

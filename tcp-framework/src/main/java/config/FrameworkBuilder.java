@@ -27,6 +27,7 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Objects;
 
 public class FrameworkBuilder {
     private int port = 8080;
@@ -38,14 +39,19 @@ public class FrameworkBuilder {
     private final List<ControllerMethodValidator> validators = new ArrayList<>();
     private final PathVariableProcessorRegistry processors = new PathVariableProcessorRegistry();
     private final ArgumentResolverRegistry resolvers = new ArgumentResolverRegistry();
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private ObjectMapper objectMapper = new ObjectMapper();
     private boolean built;
 
     public FrameworkBuilder() {
         resolvers.register(new PathVariableArgumentResolver(processors));
-        resolvers.register(new BodyArgumentResolver(objectMapper));
         resolvers.register(new ContextArgumentResolver());
         resolvers.register(new RequestParamArgumentResolver(processors));
+    }
+
+    public FrameworkBuilder objectMapper(ObjectMapper value) {
+        if (built) throw new IllegalStateException("Конфигурация уже использована");
+        objectMapper = Objects.requireNonNull(value, "ObjectMapper обязателен");
+        return this;
     }
 
     public FrameworkBuilder port(int port) {
@@ -109,6 +115,7 @@ public class FrameworkBuilder {
         built = true;
 
         applyPlugins();
+        resolvers.register(new BodyArgumentResolver(objectMapper));
         RouteRegistry registry = new RouteRegistry();
         RouteDataPreparer preparer = new RouteDataPreparer(processors, resolvers);
 
@@ -116,6 +123,7 @@ public class FrameworkBuilder {
             registerController(definition, preparer, registry);
 
         registry.freeze();
+
         return new Framework(port, registry, middleware, exceptionMappers, objectMapper);
     }
 

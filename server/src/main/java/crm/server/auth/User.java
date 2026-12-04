@@ -52,4 +52,8 @@ public class User {
         this.role = role;
         this.active = active;
     }
+
+    void changeRole(UserRole role) { this.role = java.util.Objects.requireNonNull(role); }
+
+    void changeActive(boolean active) { this.active = active; }
 }

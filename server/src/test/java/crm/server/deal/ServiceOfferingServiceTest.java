@@ -15,7 +15,9 @@ import static org.mockito.Mockito.when;
 
 class ServiceOfferingServiceTest {
     private final ServiceOfferingRepository repository = mock(ServiceOfferingRepository.class);
-    private final ServiceOfferingService service = new ServiceOfferingService(repository);
+    private final ServiceOfferingService service = new ServiceOfferingService(repository,
+            mock(crm.server.auth.CurrentUserProvider.class), mock(crm.server.persistence.AuditLogRepository.class),
+            mock(crm.server.deal.mapper.OfferingMapper.class));
 
     @Test
     void returnsAvailableServiceForDeal() {

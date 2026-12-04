@@ -9,10 +9,14 @@ db.driver=org.postgresql.Driver
 db.pool.maximumSize=10
 hibernate.show_sql=false
 hibernate.hbm2ddl.auto=validate
-# Остальные параметры зарезервированы, их обработка ещё не реализована.
+# Пути к RSA-ключам в формате PEM: PRIVATE KEY (PKCS#8) и PUBLIC KEY (X.509).
 jwt.privateKeyPath=
 jwt.publicKeyPath=
 jwt.expirationSeconds=3600
+task.reminder.beforeSeconds=3600
+task.reminder.scanIntervalMillis=60000
+task.firstContact.priority=NORMAL
+# Остальные параметры пока не применяются сервером.
 session.expirationSeconds=3600
 server.threadPool.coreSize=4
 server.threadPool.maximumSize=16

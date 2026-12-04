@@ -40,6 +40,9 @@ public class Customer {
     @Column(length = 253)
     private String domain;
 
+    @Column(nullable = false)
+    private boolean archived;
+
     @Version
     @Column(nullable = false)
     private long version;
@@ -47,6 +50,19 @@ public class Customer {
     @Builder
     public Customer(User owner, String name, String industry, String domain) {
         this.owner = owner;
+        this.name = name;
+        this.industry = industry;
+        this.domain = domain;
+    }
+
+    void setArchived(boolean archived) {
+        this.archived = archived;
+    }
+
+    void revise(String name, String industry, String domain) {
+        if (archived) throw new IllegalStateException("Клиент находится в архиве");
+        if (name == null || name.isBlank() || name.length() > 200 || industry != null && industry.length() > 100
+                || domain != null && domain.length() > 253) throw new IllegalArgumentException("Некорректные данные клиента");
         this.name = name;
         this.industry = industry;
         this.domain = domain;

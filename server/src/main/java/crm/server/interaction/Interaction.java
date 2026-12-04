@@ -30,7 +30,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "interaction", indexes = {
-        @Index(name = "idx_interaction_deal_outcome", columnList = "deal_id, outcome"),
+        @Index(name = "idx_interaction_deal_outcome", columnList = "deal_id, outcome, proposal_revision"),
         @Index(name = "idx_interaction_customer", columnList = "customer_id"),
         @Index(name = "idx_interaction_lead", columnList = "lead_id"),
         @Index(name = "idx_interaction_author", columnList = "author_id")
@@ -83,13 +83,17 @@ public class Interaction {
     @Column(columnDefinition = "text")
     private String result;
 
+    @Column(name = "proposal_revision")
+    private Long proposalRevision;
+
     @Version
     @Column(nullable = false)
     private long version;
 
     @Builder
     public Interaction(User author, Lead lead, Customer customer, Deal deal, InteractionType type,
-                       InteractionOutcome outcome, Instant occurredAt, String description, String result) {
+                       InteractionOutcome outcome, Instant occurredAt, String description, String result,
+                       Long proposalRevision) {
         int linkedObjects = (lead == null ? 0 : 1) + (customer == null ? 0 : 1) + (deal == null ? 0 : 1);
         if (linkedObjects != 1)
             throw new IllegalArgumentException("Взаимодействие должно быть связано ровно с одним объектом");
@@ -102,5 +106,6 @@ public class Interaction {
         this.occurredAt = Objects.requireNonNull(occurredAt, "Дата взаимодействия обязательна");
         this.description = description;
         this.result = result;
+        this.proposalRevision = proposalRevision;
     }
 }

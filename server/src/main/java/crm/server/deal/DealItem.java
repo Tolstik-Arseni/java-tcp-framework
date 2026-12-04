@@ -121,6 +121,12 @@ public class DealItem {
         deleted = true;
     }
 
+    void changeService(ServiceOffering service) {
+        if (deal.getStage().isClosed() || deleted) throw new IllegalStateException("Позицию нельзя изменить");
+        if (service == null || !service.isActive()) throw new IllegalArgumentException("Услуга недоступна для предложения");
+        this.service = service;
+    }
+
     @PreRemove
     private void preventPhysicalDeletion() {
         throw new IllegalStateException("Физическое удаление позиции сделки запрещено");

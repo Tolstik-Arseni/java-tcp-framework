@@ -69,4 +69,28 @@ public class Lead {
     @Version
     @Column(nullable = false)
     private long version;
+
+    Lead(User owner, String organizationName, String contactName, String phone, String email,
+         String source, String need, Instant createdAt) {
+        this.owner = owner;
+        this.organizationName = organizationName;
+        this.contactName = contactName;
+        this.phone = phone;
+        this.email = email;
+        this.source = source;
+        this.need = need;
+        this.createdAt = createdAt;
+        this.status = "NEW";
+    }
+
+    void assignOwner(User owner) { this.owner = owner; }
+    void changeStatus(String status) { this.status = status; }
+
+    void convert(Customer customer, Deal deal) {
+        if (!"QUALIFIED".equals(status) || convertedCustomer != null || convertedDeal != null)
+            throw new IllegalStateException("Конверсия возможна только для квалифицированного обращения");
+        convertedCustomer = customer;
+        convertedDeal = deal;
+        status = "CONVERTED";
+    }
 }

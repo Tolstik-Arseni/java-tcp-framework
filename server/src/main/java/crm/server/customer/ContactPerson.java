@@ -58,4 +58,19 @@ public class ContactPerson {
         this.position = position;
         this.primary = primary;
     }
+
+    void revise(String fullName, String phone, String email, String position, boolean primary) {
+        if (customer.isArchived()) throw new IllegalStateException("Клиент находится в архиве");
+        if (fullName == null || fullName.isBlank() || fullName.length() > 160
+                || phone != null && phone.length() > 32 || email != null && email.length() > 254
+                || position != null && position.length() > 160)
+            throw new IllegalArgumentException("Некорректные данные контактного лица");
+        this.fullName = fullName;
+        this.phone = phone;
+        this.email = email;
+        this.position = position;
+        this.primary = primary;
+    }
+
+    void clearPrimary() { primary = false; }
 }

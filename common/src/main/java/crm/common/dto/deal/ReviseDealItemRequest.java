@@ -13,5 +13,7 @@ public record ReviseDealItemRequest(
         @NotNull @DecimalMin(value = "0", inclusive = false) @Digits(integer = 10, fraction = 2) BigDecimal quantity,
         @NotNull @DecimalMin("0") @Digits(integer = 12, fraction = 2) BigDecimal agreedPrice,
         String priceChangeReason,
-        @NotNull @PositiveOrZero Long expectedVersion
+        @NotNull @PositiveOrZero Long expectedVersion,
+        String proposalChangeReason,
+        java.util.UUID serviceId
 ) { }

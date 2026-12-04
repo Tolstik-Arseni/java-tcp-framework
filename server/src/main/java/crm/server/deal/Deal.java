@@ -44,6 +44,7 @@ import java.util.UUID;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Deal {
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("999999999999.99");
     @Id
     @GeneratedValue
     private UUID id;
@@ -75,6 +76,9 @@ public class Deal {
     @Column(nullable = false, length = 24)
     private DealStage stage;
 
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
     @Column(name = "planned_close")
     private LocalDate plannedClose;
 
@@ -86,6 +90,9 @@ public class Deal {
 
     @Column(name = "loss_reason", columnDefinition = "text")
     private String lossReason;
+
+    @Column(name = "proposal_revision", nullable = false)
+    private long proposalRevision;
 
     @Version
     @Column(nullable = false)
@@ -104,6 +111,7 @@ public class Deal {
         this.title = title;
         this.plannedClose = plannedClose;
         this.stage = DealStage.DISCOVERY;
+        this.createdAt = Instant.now();
     }
 
     public BigDecimal calculateTotal(List<DealItem> items) {
@@ -114,8 +122,14 @@ public class Deal {
             if (itemDeal != this && (id == null || !Objects.equals(id, itemDeal.getId())))
                 throw new IllegalArgumentException("Позиция относится к другой сделке");
             total = total.add(item.getAmount());
+            if (total.compareTo(MAX_AMOUNT) > 0)
+                throw new IllegalArgumentException("Стоимость предложения превышает допустимый предел");
         }
         return total;
+    }
+
+    void advanceProposalRevision() {
+        proposalRevision = Math.incrementExact(proposalRevision);
     }
 
     void changeStage(DealStage nextStage, BigDecimal amount, String reason, Instant occurredAt) {
