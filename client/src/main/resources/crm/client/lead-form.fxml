@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<DialogPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.LeadFormController">
+ <content><GridPane hgap="12" vgap="10" prefWidth="520"><padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+ <columnConstraints><ColumnConstraints minWidth="140"/><ColumnConstraints hgrow="ALWAYS"/></columnConstraints>
+ <Label text="Организация *" GridPane.rowIndex="0"/><TextField fx:id="organization" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+ <Label text="Контактное лицо *" GridPane.rowIndex="1"/><TextField fx:id="contact" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+ <Label text="Телефон" GridPane.rowIndex="2"/><TextField fx:id="phone" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+ <Label text="Электронная почта" GridPane.rowIndex="3"/><TextField fx:id="email" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+ <Label text="Источник *" GridPane.rowIndex="4"/><ComboBox fx:id="source" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+ <Label text="Потребность *" GridPane.rowIndex="5"/><TextArea fx:id="need" prefRowCount="3" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+ <Label fx:id="formError" styleClass="error" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="7"/>
+ <Label text="Укажите телефон или электронную почту." wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+ </GridPane></content>
+ <buttonTypes><ButtonType text="Проверить и создать" buttonData="OK_DONE"/><ButtonType text="Отмена" buttonData="CANCEL_CLOSE"/></buttonTypes>
+</DialogPane>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<DialogPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.DealFormController">
+ <content><GridPane hgap="12" vgap="10" prefWidth="500"><padding><Insets top="10" right="10" bottom="10" left="10"/></padding><columnConstraints><ColumnConstraints minWidth="150"/><ColumnConstraints hgrow="ALWAYS"/></columnConstraints>
+ <Label text="Название сделки" GridPane.rowIndex="0"/><TextField fx:id="title" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+ <Label text="Контактное лицо" GridPane.rowIndex="1"/><ComboBox fx:id="contact" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+ <Label text="План завершения" GridPane.rowIndex="2"/><DatePicker fx:id="planned" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+ <Label id="formError" styleClass="error" wrapText="true" GridPane.rowIndex="3" GridPane.columnIndex="1"/></GridPane></content><buttonTypes><ButtonType text="Сохранить" buttonData="OK_DONE"/><ButtonType text="Отмена" buttonData="CANCEL_CLOSE"/></buttonTypes>
+</DialogPane>

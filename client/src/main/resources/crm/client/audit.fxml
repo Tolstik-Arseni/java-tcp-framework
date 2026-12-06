@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<DialogPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.AuditController" prefWidth="980" prefHeight="440">
+ <content><VBox spacing="10"><padding><Insets top="10" right="10" bottom="10" left="10"/></padding><TableView fx:id="table" VBox.vgrow="ALWAYS"><placeholder><Label text="Изменений нет"/></placeholder>
+ <columns><TableColumn fx:id="date" text="Дата" prefWidth="140"/><TableColumn fx:id="actor" text="Инициатор" prefWidth="180"/><TableColumn fx:id="operation" text="Действие" prefWidth="120"/><TableColumn fx:id="attribute" text="Изменение" prefWidth="170"/><TableColumn fx:id="before" text="Было" prefWidth="150"/><TableColumn fx:id="after" text="Стало" prefWidth="150"/></columns></TableView><Label fx:id="status" wrapText="true"/></VBox></content>
+ <buttonTypes><ButtonType text="Закрыть" buttonData="CANCEL_CLOSE"/></buttonTypes>
+</DialogPane>

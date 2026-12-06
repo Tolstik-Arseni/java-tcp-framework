@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<DialogPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.TaskContextController">
+ <content><GridPane hgap="12" vgap="10" prefWidth="430"><padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+ <Label text="Задача" GridPane.rowIndex="4"/><Label fx:id="taskTitle" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+ <Label text="Результат или причина отмены" GridPane.rowIndex="5"/><Label fx:id="result" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+ <Label text="Организация" GridPane.rowIndex="0"/><Label fx:id="organization" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+ <Label text="Контактное лицо" GridPane.rowIndex="1"/><Label fx:id="contact" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+ <Label text="Телефон" GridPane.rowIndex="2"/><Label fx:id="phone" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+ <Label text="Электронная почта" GridPane.rowIndex="3"/><Label fx:id="email" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+ </GridPane></content><buttonTypes><ButtonType text="Закрыть" buttonData="CANCEL_CLOSE"/></buttonTypes>
+</DialogPane>

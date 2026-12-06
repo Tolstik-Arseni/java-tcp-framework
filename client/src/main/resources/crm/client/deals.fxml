@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.DealController" spacing="18" styleClass="content">
+ <padding><Insets top="30" right="32" bottom="24" left="32"/></padding>
+ <HBox alignment="CENTER_LEFT" spacing="12"><Label text="Сделки" styleClass="heading"/><Region HBox.hgrow="ALWAYS"/><Button fx:id="refresh" text="Обновить" onAction="#load"/></HBox>
+ <HBox spacing="10"><TextField fx:id="search" promptText="Поиск" HBox.hgrow="ALWAYS"/><ComboBox fx:id="stageFilter" prefWidth="210"/></HBox>
+ <TableView fx:id="table" VBox.vgrow="ALWAYS"><placeholder><Label text="Нет сделок"/></placeholder>
+  <columns><TableColumn fx:id="title" text="Название" prefWidth="350"/><TableColumn fx:id="stage" text="Этап" prefWidth="180"/><TableColumn fx:id="date" text="План завершения" prefWidth="170"/></columns>
+ </TableView>
+ <HBox alignment="CENTER_LEFT" spacing="10"><Button fx:id="open" text="Открыть сделку" onAction="#open"/><Label fx:id="status" wrapText="true"/></HBox>
+</VBox>

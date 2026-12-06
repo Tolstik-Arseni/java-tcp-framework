@@ -5,10 +5,12 @@ db.url=jdbc:postgresql://localhost:5432/crm_db
 db.username=crm_user
 db.password=
 db.driver=org.postgresql.Driver
+
 # Пул соединений и параметры Hibernate используются PersistenceConfig.
 db.pool.maximumSize=10
 hibernate.show_sql=false
 hibernate.hbm2ddl.auto=validate
+
 # Пути к RSA-ключам в формате PEM: PRIVATE KEY (PKCS#8) и PUBLIC KEY (X.509).
 jwt.privateKeyPath=
 jwt.publicKeyPath=
@@ -16,6 +18,7 @@ jwt.expirationSeconds=3600
 task.reminder.beforeSeconds=3600
 task.reminder.scanIntervalMillis=60000
 task.firstContact.priority=NORMAL
+
 # Остальные параметры пока не применяются сервером.
 session.expirationSeconds=3600
 server.threadPool.coreSize=4

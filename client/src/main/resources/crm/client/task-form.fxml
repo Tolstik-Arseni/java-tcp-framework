@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<DialogPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.TaskFormController">
+ <content><GridPane hgap="12" vgap="10" prefWidth="520"><padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+  <columnConstraints><ColumnConstraints minWidth="140"/><ColumnConstraints hgrow="ALWAYS"/></columnConstraints>
+  <Label text="Задача *" GridPane.rowIndex="0"/><TextField fx:id="title" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+  <Label text="Исполнитель *" GridPane.rowIndex="1"/><ComboBox fx:id="assignee" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+  <Label text="Связанный объект *" GridPane.rowIndex="2"/><ComboBox fx:id="target" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+  <Label text="Срок *" GridPane.rowIndex="3"/><HBox spacing="8" GridPane.columnIndex="1" GridPane.rowIndex="3"><DatePicker fx:id="date"/><TextField fx:id="time" promptText="ЧЧ:ММ" text="18:00" prefWidth="100"/></HBox>
+  <Label text="Приоритет" GridPane.rowIndex="4"/><ComboBox fx:id="priority" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+ <Label id="formError" styleClass="error" wrapText="true" GridPane.rowIndex="5" GridPane.columnIndex="1"/></GridPane></content><buttonTypes><ButtonType text="Создать" buttonData="OK_DONE"/><ButtonType text="Отмена" buttonData="CANCEL_CLOSE"/></buttonTypes>
+</DialogPane>

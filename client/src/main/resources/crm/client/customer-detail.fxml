@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<DialogPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.CustomerDetailController">
+ <content><GridPane hgap="12" vgap="10" prefWidth="440"><padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+ <Label text="Организация" GridPane.rowIndex="0"/><Label fx:id="name" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+ <Label text="Отрасль" GridPane.rowIndex="1"/><Label fx:id="industry" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+ <Label text="Домен" GridPane.rowIndex="2"/><Label fx:id="domain" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+ <Label text="Состояние" GridPane.rowIndex="3"/><Label fx:id="state" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+ </GridPane></content><buttonTypes><ButtonType text="Закрыть" buttonData="CANCEL_CLOSE"/></buttonTypes>
+</DialogPane>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.LeadController" spacing="18" styleClass="content">
+ <padding><Insets top="30" right="32" bottom="24" left="32"/></padding>
+ <HBox alignment="CENTER_LEFT" spacing="12"><Label text="Обращения" styleClass="heading"/><Region HBox.hgrow="ALWAYS"/><CheckBox fx:id="unassigned" text="Без ответственного" onAction="#load"/><Button fx:id="refresh" text="Обновить" onAction="#load"/><Button fx:id="create" text="Создать обращение" onAction="#create" styleClass="primary"/></HBox>
+ <HBox spacing="10" alignment="CENTER_LEFT"><TextField fx:id="search" promptText="Поиск по организации или контакту" HBox.hgrow="ALWAYS"/><ComboBox fx:id="statusFilter" prefWidth="210"/></HBox><TableView fx:id="table" VBox.vgrow="ALWAYS"><placeholder><Label text="Нет обращений"/></placeholder>
+  <columns><TableColumn fx:id="organization" text="Организация" prefWidth="240"/><TableColumn fx:id="contact" text="Контактное лицо" prefWidth="180"/><TableColumn fx:id="state" text="Состояние" prefWidth="150"/><TableColumn fx:id="owner" text="Ответственный" prefWidth="160"/><TableColumn fx:id="date" text="Дата регистрации" prefWidth="160"/></columns>
+ </TableView>
+ <FlowPane hgap="10" vgap="8" alignment="CENTER_LEFT"><Button fx:id="details" text="Открыть" onAction="#details"/><Button fx:id="audit" text="Изменения" onAction="#audit"/><Button fx:id="historyAction" text="История" onAction="#history"/><Button fx:id="assignAction" text="Назначить" onAction="#assign"/><Button fx:id="contactAction" text="Записать контакт" onAction="#recordContact"/><Button fx:id="statusAction" text="Изменить состояние" onAction="#changeStatus"/><Button fx:id="convertAction" text="Конвертировать" onAction="#convert"/><Label fx:id="status" wrapText="true"/></FlowPane>
+</VBox>

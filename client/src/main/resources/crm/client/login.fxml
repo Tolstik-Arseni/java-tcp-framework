@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<StackPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.LoginController" styleClass="login-background">
+    <VBox alignment="CENTER_LEFT" spacing="16" maxWidth="360" maxHeight="-Infinity" styleClass="login-form">
+        <Label text="CRM" styleClass="brand"/><Label text="Вход в систему" styleClass="heading"/>
+        <VBox spacing="6"><Label text="Логин"/><TextField fx:id="login" promptText="Введите логин" onAction="#signIn"/></VBox>
+        <VBox spacing="6"><Label text="Пароль"/><PasswordField fx:id="password" promptText="Введите пароль" onAction="#signIn"/></VBox>
+        <Button fx:id="submit" text="Войти" onAction="#signIn" maxWidth="Infinity" styleClass="primary"/>
+        <Label fx:id="message" wrapText="true" styleClass="message"/>
+    </VBox>
+</StackPane>

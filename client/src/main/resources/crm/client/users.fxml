@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.UserController" spacing="18" styleClass="content">
+ <padding><Insets top="30" right="32" bottom="24" left="32"/></padding>
+ <HBox alignment="CENTER_LEFT" spacing="12"><Label text="Сотрудники" styleClass="heading"/><Region HBox.hgrow="ALWAYS"/><Button fx:id="refresh" text="Обновить" onAction="#load"/><Button fx:id="create" text="Создать учётную запись" onAction="#create" styleClass="primary"/></HBox>
+ <HBox spacing="10"><TextField fx:id="search" promptText="Поиск" HBox.hgrow="ALWAYS"/><ComboBox fx:id="filter" prefWidth="210"/></HBox>
+ <TableView fx:id="table" VBox.vgrow="ALWAYS"><placeholder><Label text="Нет сотрудников"/></placeholder><columns><TableColumn fx:id="name" text="Имя" prefWidth="250"/><TableColumn fx:id="login" text="Логин" prefWidth="180"/><TableColumn fx:id="role" text="Роль" prefWidth="170"/><TableColumn fx:id="active" text="Состояние" prefWidth="120"/></columns></TableView>
+ <HBox spacing="10" alignment="CENTER_LEFT"><Button fx:id="edit" text="Изменить права" onAction="#edit"/><Label fx:id="status" wrapText="true"/></HBox>
+</VBox>

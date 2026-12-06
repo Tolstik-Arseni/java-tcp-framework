@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<DialogPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.LeadDetailController">
+ <content><VBox spacing="12"><GridPane hgap="12" vgap="10" prefWidth="520"><padding><Insets top="10" right="10" bottom="10" left="10"/></padding><columnConstraints><ColumnConstraints minWidth="140"/><ColumnConstraints hgrow="ALWAYS"/></columnConstraints>
+ <Label text="Организация" GridPane.rowIndex="0"/><Label fx:id="organization" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+ <Label text="Контактное лицо" GridPane.rowIndex="1"/><Label fx:id="contact" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+ <Label text="Телефон" GridPane.rowIndex="2"/><Label fx:id="phone" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+ <Label text="Электронная почта" GridPane.rowIndex="3"/><Label fx:id="email" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+ <Label text="Источник" GridPane.rowIndex="4"/><Label fx:id="source" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+ <Label text="Потребность" GridPane.rowIndex="5"/><TextArea fx:id="need" editable="false" wrapText="true" prefRowCount="4" GridPane.columnIndex="1" GridPane.rowIndex="5"/>
+ <Label text="Состояние" GridPane.rowIndex="6"/><Label fx:id="state" GridPane.columnIndex="1" GridPane.rowIndex="6"/>
+ <Label text="Ответственный" GridPane.rowIndex="7"/><Label fx:id="owner" GridPane.columnIndex="1" GridPane.rowIndex="7"/>
+ <Label text="Дата регистрации" GridPane.rowIndex="8"/><Label fx:id="created" GridPane.columnIndex="1" GridPane.rowIndex="8"/>
+ </GridPane><FlowPane hgap="8" vgap="8"><Button fx:id="history" text="История"/><Button fx:id="assign" text="Назначить"/><Button fx:id="contactAction" text="Записать контакт"/><Button fx:id="change" text="Изменить состояние"/><Button fx:id="convert" text="Конвертировать"/></FlowPane></VBox></content><buttonTypes><ButtonType text="Закрыть" buttonData="CANCEL_CLOSE"/></buttonTypes>
+</DialogPane>

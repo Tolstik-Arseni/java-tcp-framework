@@ -1,6 +1,6 @@
 # CRM-система
 
-В каталоге находится многомодульный Gradle-проект. Сервер — единое приложение; предметные области размещаются в пакетах. Собственная маршрутизация TCP-команд относится к модулю `tcp-framework`, создание компонентов, транзакции и планирование — к Spring. Точка входа сервера подключает фреймворк, Spring Security и валидацию. JavaFX-клиент и его экранные формы пока не реализованы.
+В каталоге находится многомодульный Gradle-проект. Сервер — единое приложение; предметные области размещаются в пакетах. Собственная маршрутизация TCP-команд относится к модулю `tcp-framework`, создание компонентов, транзакции и планирование — к Spring. Точка входа сервера подключает фреймворк, Spring Security и валидацию. JavaFX-клиент и экранные формы находятся в модуле `client`; порядок запуска и настройки приведён в [README клиента](client/README.md).
 
 ## Открытие в IntelliJ IDEA на Windows
 
@@ -18,7 +18,7 @@ Gradle-модуль — единица сборки со своим `build.gradl
 - `common/src/main/java/crm/common/dto` и `protocol`: только общие DTO и контракты.
 - `tcp-framework/src/main/java`: исходники собственного TCP-фреймворка, с их реальной структурой пакетов.
 - `server/src/main/java/crm/server`: пакеты `config`, `auth`, `lead`, `customer`, `deal`, `task`, `interaction`, `notification`, `analytics`, `security`, `persistence`.
-- `client/src/main/java/crm/client`: `screen`, `controller`, `navigation`, `network`; FXML, CSS и изображения — соответственно в `client/src/main/resources/fxml`, `css`, `images`.
+- `client/src/main/java/crm/client`: контроллеры, модель сессии, сетевой слой и сервисы; FXML и CSS находятся в `client/src/main/resources/crm/client`.
 
 `.gitkeep` сохраняет пустые каталоги; при добавлении файлов его можно удалить. Для общей библиотеки используется `java-library`; `tcp-framework` зависит от `common`, сервер — от обоих, клиент — только от `common`. Зависимости объявляются в `build.gradle.kts` соответствующего модуля через каталог версий `gradle/libs.versions.toml`; после изменения выполните Reload All Gradle Projects. Используйте `implementation` для внутренних зависимостей, `api` для типов, являющихся частью открытого API библиотеки; для процессоров аннотаций используйте `annotationProcessor`, для зависимостей только времени выполнения — `runtimeOnly`.
 
@@ -69,7 +69,7 @@ Spring Security проверяет JWT и сессию перед создани
 .\\gradlew.bat :client:dependencies --configuration runtimeClasspath
 ```
 
-`build` компилирует имеющиеся исходники и запускает имеющиеся тесты. Сервер после подготовки базы и ключей запускается через задачу `server → application → run` в IDEA или командой `.\\gradlew.bat :server:run`. Клиентской точки входа пока нет, поэтому `:client:run` ещё не запускает приложение. Задачи дистрибутива предоставляет плагин application. JavaFX загружается Gradle-плагином с нативными библиотеками для платформы, ручная установка SDK в проект не нужна.
+`build` компилирует имеющиеся исходники и запускает имеющиеся тесты. Сервер после подготовки базы и ключей запускается через задачу `server → application → run` в IDEA или командой `.\\gradlew.bat :server:run`. Клиент запускается командой `.\gradlew.bat :client:run`; подробности находятся в [README клиента](client/README.md). Задачи дистрибутива предоставляет плагин application. JavaFX загружается Gradle-плагином с нативными библиотеками для платформы, ручная установка SDK в проект не нужна.
 
 ## Выбор версий
 

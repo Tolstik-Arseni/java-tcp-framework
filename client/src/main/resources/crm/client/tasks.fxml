@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.TaskController" spacing="18" styleClass="content"><padding><Insets top="30" right="32" bottom="24" left="32"/></padding>
+  <HBox alignment="CENTER_LEFT" spacing="12"><Label text="Задачи" styleClass="heading"/><Region HBox.hgrow="ALWAYS"/><CheckBox fx:id="overdue" text="Просроченные отдела" onAction="#load"/><Button fx:id="create" text="Создать задачу" onAction="#create"/><Button fx:id="refresh" text="Обновить" onAction="#load"/></HBox>
+  <HBox spacing="10"><TextField fx:id="search" promptText="Поиск" HBox.hgrow="ALWAYS"/><ComboBox fx:id="filter" prefWidth="210"/></HBox>
+  <TableView fx:id="table" VBox.vgrow="ALWAYS">
+   <placeholder><Label text="Нет задач для отображения"/></placeholder>
+   <columns><TableColumn fx:id="title" text="Задача" prefWidth="360"/><TableColumn fx:id="due" text="Срок" prefWidth="150"/><TableColumn fx:id="state" text="Состояние" prefWidth="140"/><TableColumn fx:id="priority" text="Приоритет" prefWidth="110"/></columns>
+  </TableView>
+  <HBox alignment="CENTER_LEFT" spacing="12"><Button fx:id="context" text="Сведения" onAction="#context"/><Button fx:id="start" text="Взять в работу" onAction="#startTask" styleClass="primary"/><Button fx:id="complete" text="Завершить" onAction="#completeTask"/><Button fx:id="cancel" text="Отменить задачу" onAction="#cancelTask"/></HBox><HBox alignment="CENTER_LEFT" spacing="12"><Button fx:id="reschedule" text="Перенести срок" onAction="#reschedule"/><Button fx:id="reassign" text="Переназначить" onAction="#reassign"/><Label fx:id="status" wrapText="true"/></HBox>
+ </VBox>

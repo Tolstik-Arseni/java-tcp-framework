@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.AnalyticsController" spacing="16" styleClass="content">
+ <padding><Insets top="30" right="32" bottom="24" left="32"/></padding>
+ <Label text="Аналитика продаж" styleClass="heading"/>
+ <HBox spacing="10" alignment="CENTER_LEFT"><Label text="Период с"/><DatePicker fx:id="from"/><Label text="по"/><DatePicker fx:id="to"/><Button fx:id="refresh" text="Сформировать" onAction="#load" styleClass="primary"/></HBox>
+ <GridPane hgap="20" vgap="8"><columnConstraints><ColumnConstraints minWidth="170"/><ColumnConstraints minWidth="70"/><ColumnConstraints minWidth="170"/><ColumnConstraints minWidth="70"/></columnConstraints>
+ <Label text="Успешные сделки" GridPane.rowIndex="0"/><Label fx:id="won" GridPane.columnIndex="1" GridPane.rowIndex="0"/><Label text="Закрытые с отказом" GridPane.columnIndex="2" GridPane.rowIndex="0"/><Label fx:id="lost" GridPane.columnIndex="3" GridPane.rowIndex="0"/>
+ <Label wrapText="true" text="Сумма успешных сделок, BYN" GridPane.rowIndex="1"/><Label fx:id="amount" GridPane.columnIndex="1" GridPane.rowIndex="1"/><Label text="Доля успешных, %" GridPane.columnIndex="2" GridPane.rowIndex="1"/><Label fx:id="wonPercent" GridPane.columnIndex="3" GridPane.rowIndex="1"/>
+ <Label wrapText="true" text="Зарегистрировано обращений" GridPane.rowIndex="2"/><Label fx:id="leads" GridPane.columnIndex="1" GridPane.rowIndex="2"/><Label wrapText="true" text="Конвертировано обращений" GridPane.columnIndex="2" GridPane.rowIndex="2"/><Label fx:id="converted" GridPane.columnIndex="3" GridPane.rowIndex="2"/>
+ <Label text="Конверсия обращений, %" GridPane.rowIndex="3"/><Label fx:id="conversion" GridPane.columnIndex="1" GridPane.rowIndex="3"/><Label text="Просроченные задачи" GridPane.columnIndex="2" GridPane.rowIndex="3"/><Label fx:id="overdue" GridPane.columnIndex="3" GridPane.rowIndex="3"/>
+ <Label wrapText="true" text="Средний цикл сделки, секунд" GridPane.rowIndex="4"/><Label fx:id="cycle" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
+ </GridPane>
+ <Label text="Сделки по этапам"/><TableView fx:id="stages" VBox.vgrow="ALWAYS"><placeholder><Label text="Нет данных"/></placeholder><columns><TableColumn fx:id="stageName" text="Этап" prefWidth="320"/><TableColumn fx:id="stageCount" text="Количество" prefWidth="180"/></columns></TableView>
+ <Label text="Причины отказов"/><TableView fx:id="reasons" VBox.vgrow="ALWAYS"><placeholder><Label text="Нет отказов"/></placeholder><columns><TableColumn fx:id="reasonName" text="Причина" prefWidth="320"/><TableColumn fx:id="reasonCount" text="Количество" prefWidth="180"/></columns></TableView>
+ <Label fx:id="status" wrapText="true"/>
+</VBox>

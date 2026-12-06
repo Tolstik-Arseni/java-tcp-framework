@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.WorkspaceController">
+ <left><VBox prefWidth="210" spacing="8" styleClass="sidebar"><padding><Insets top="28" right="18" bottom="24" left="18"/></padding>
+  <Label text="CRM" styleClass="brand"/><Button fx:id="leads" text="Обращения" onAction="#showLeads" styleClass="nav" maxWidth="Infinity"/><Button fx:id="customers" text="Клиенты" onAction="#showCustomers" styleClass="nav" maxWidth="Infinity"/><Button fx:id="deals" text="Сделки" onAction="#showDeals" styleClass="nav" maxWidth="Infinity"/><Button fx:id="catalog" text="Каталог услуг" onAction="#showCatalog" styleClass="nav" maxWidth="Infinity"/><Button fx:id="analytics" text="Аналитика" onAction="#showAnalytics" styleClass="nav" maxWidth="Infinity"/><Button fx:id="users" text="Сотрудники" onAction="#showUsers" styleClass="nav" maxWidth="Infinity"/><Button fx:id="tasks" text="Задачи" onAction="#showTasks" styleClass="nav" maxWidth="Infinity"/><Button fx:id="notifications" text="Уведомления" onAction="#showNotifications" styleClass="nav" maxWidth="Infinity"/>
+  <Region VBox.vgrow="ALWAYS"/><Button fx:id="retry" text="Повторить команду" wrapText="true" onAction="#retryPending" maxWidth="Infinity"/><Label fx:id="message" wrapText="true"/><Label fx:id="employee" wrapText="true"/><Button fx:id="logout" text="Выйти" onAction="#signOut" styleClass="quiet"/>
+ </VBox></left>
+ <center><StackPane fx:id="content"/></center>
+</BorderPane>

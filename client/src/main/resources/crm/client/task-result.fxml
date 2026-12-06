@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<DialogPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.TaskResultController">
+ <content><VBox spacing="8" prefWidth="400"><padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+  <Label fx:id="fieldLabel"/><TextArea fx:id="text" prefRowCount="4" wrapText="true"/>
+ <Label id="formError" styleClass="error" wrapText="true"/></VBox></content>
+ <buttonTypes><ButtonType text="Сохранить" buttonData="OK_DONE"/><ButtonType text="Отмена" buttonData="CANCEL_CLOSE"/></buttonTypes>
+</DialogPane>

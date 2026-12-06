@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<DialogPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.DealItemEditController">
+ <content><GridPane hgap="12" vgap="10" prefWidth="500"><padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+ <columnConstraints><ColumnConstraints minWidth="180"/><ColumnConstraints hgrow="ALWAYS"/></columnConstraints>
+ <Label text="Услуга" GridPane.rowIndex="4"/><ComboBox fx:id="offering" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.rowIndex="4"/><Label text="Количество" GridPane.rowIndex="0"/><TextField fx:id="quantity" GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+ <Label text="Согласованная цена" GridPane.rowIndex="1"/><TextField fx:id="price" GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+ <Label text="Причина изменения цены" GridPane.rowIndex="2"/><TextArea fx:id="priceReason" prefRowCount="2" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+ <Label text="Причина изменения предложения" wrapText="true" GridPane.rowIndex="3"/><TextArea fx:id="proposalReason" prefRowCount="2" wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="3"/>
+ <Label id="formError" styleClass="error" wrapText="true" GridPane.rowIndex="5" GridPane.columnIndex="1"/></GridPane></content><buttonTypes><ButtonType text="Сохранить" buttonData="OK_DONE"/><ButtonType text="Отмена" buttonData="CANCEL_CLOSE"/></buttonTypes>
+</DialogPane>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<DialogPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.InteractionsController" prefWidth="760" prefHeight="460">
+ <content><VBox spacing="10"><padding><Insets top="10" right="10" bottom="10" left="10"/></padding>
+  <TableView fx:id="table" VBox.vgrow="ALWAYS"><placeholder><Label text="Взаимодействий нет"/></placeholder><columns>
+   <TableColumn fx:id="date" text="Дата" prefWidth="150"/><TableColumn fx:id="typeColumn" text="Тип" prefWidth="110"/><TableColumn fx:id="outcome" text="Событие" prefWidth="170"/><TableColumn fx:id="description" text="Описание" prefWidth="220"/><TableColumn fx:id="result" text="Результат" prefWidth="180"/>
+  </columns></TableView><HBox spacing="10"><Button fx:id="add" text="Записать взаимодействие" onAction="#add"/><Label fx:id="status" wrapText="true"/></HBox>
+ </VBox></content><buttonTypes><ButtonType text="Закрыть" buttonData="CANCEL_CLOSE"/></buttonTypes>
+</DialogPane>

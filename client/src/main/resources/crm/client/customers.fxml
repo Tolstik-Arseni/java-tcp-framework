@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?><?import javafx.scene.layout.*?><?import javafx.geometry.Insets?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="crm.client.controller.CustomerController" spacing="18" styleClass="content">
+ <padding><Insets top="30" right="32" bottom="24" left="32"/></padding>
+ <HBox alignment="CENTER_LEFT" spacing="12"><Label text="Клиенты" styleClass="heading"/><Region HBox.hgrow="ALWAYS"/><CheckBox fx:id="archive" text="Архив" onAction="#load"/><Button fx:id="refresh" text="Обновить" onAction="#load"/></HBox>
+ <TextField fx:id="search" promptText="Поиск"/>
+ <TableView fx:id="table" VBox.vgrow="ALWAYS"><placeholder><Label text="Нет клиентов"/></placeholder>
+  <columns><TableColumn fx:id="name" text="Организация" prefWidth="280"/><TableColumn fx:id="industry" text="Отрасль" prefWidth="210"/><TableColumn fx:id="domain" text="Домен" prefWidth="210"/></columns>
+ </TableView>
+ <HBox alignment="CENTER_LEFT" spacing="10"><Button fx:id="audit" text="Изменения" onAction="#audit"/><Button fx:id="history" text="История" onAction="#history"/><Button fx:id="contacts" text="Контактные лица" onAction="#contacts"/><Button fx:id="edit" text="Изменить" onAction="#edit"/><Button fx:id="archiveAction" text="В архив" onAction="#archive"/><Label fx:id="status" wrapText="true"/></HBox>
+</VBox>
