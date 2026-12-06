@@ -427,6 +427,9 @@ class DealPersistenceIntegrationTest {
         current = deals.findById(id).orElseThrow();
         dealService.changeStage(id, current.getVersion(), 1L, DealStage.WON, null);
         assertEquals(DealStage.WON, deals.findById(id).orElseThrow().getStage());
+        Deal won = deals.findById(id).orElseThrow();
+        assertThrows(IllegalStateException.class, () -> dealService.removeItem(id, won.getVersion(), 1));
+        assertEquals(1, items.findAllByIdDealIdAndDeletedFalseOrderByIdPositionNo(id).size());
     }
 
     @Test
@@ -520,6 +523,24 @@ class DealPersistenceIntegrationTest {
         assertEquals("COMPLETED", taskService.mine().stream().filter(t -> t.id().equals(task.id())).findFirst().orElseThrow().status());
         customerService.changeArchiveState(customerId, customerService.get(customerId).version(), true);
         assertTrue(customerService.get(customerId).archived());
+    }
+
+    @Test
+    void identifiesOverdueActiveTasksWithoutChangingStatus() {
+        Fixture fixture = createFixture();
+        authenticate(fixture.login());
+        UUID customerId = dealService.getDeal(fixture.dealId()).customerId();
+        var active = taskService.create(new CreateTaskRequest(fixture.ownerId(), null, customerId, null,
+                "Просроченная задача", Instant.now().minusSeconds(3600), "NORMAL"));
+        var completed = taskService.create(new CreateTaskRequest(fixture.ownerId(), null, customerId, null,
+                "Завершённая задача", Instant.now().minusSeconds(3600), "NORMAL"));
+        taskService.complete(completed.id(), completed.version(), "Выполнено");
+        authenticate(fixture.leaderLogin());
+        var overdue = taskService.overdue();
+        assertTrue(overdue.stream().anyMatch(t -> t.id().equals(active.id()) && t.status().equals("NEW")));
+        assertFalse(overdue.stream().anyMatch(t -> t.id().equals(completed.id())));
+        authenticate(fixture.login());
+        assertEquals("NEW", taskService.mine().stream().filter(t -> t.id().equals(active.id())).findFirst().orElseThrow().status());
     }
 
     @Test
@@ -1011,6 +1032,8 @@ class DealPersistenceIntegrationTest {
                 null, "other@" + domain, "EMAIL", "Другая потребность", false));
         assertTrue(matches.leads().stream().anyMatch(match -> match.id().equals(lead.id())));
         assertTrue(taskService.mine().stream().anyMatch(t -> lead.id().equals(t.leadId())));
+        assertThrows(IllegalStateException.class, () -> leadService.changeStatus(
+                lead.id(), lead.version(), "QUALIFIED", null, true, true));
         leadService.recordContact(lead.id(), new RecordLeadContactRequest("CALL", Instant.now(),
                 "Не дозвонился", null, false, lead.version()));
         assertEquals("NEW", context.getBean(LeadRepository.class).findById(lead.id()).orElseThrow().getStatus());
