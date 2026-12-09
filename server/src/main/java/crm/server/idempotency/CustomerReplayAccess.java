@@ -15,11 +15,15 @@ import protocol.RequestContext;
 public class CustomerReplayAccess implements ReplayAccessVerifier {
     private final CustomerRepository customers;
     public CustomerReplayAccess(CustomerRepository customers) { this.customers = customers; }
+
     public boolean supports(Class<?> controller) { return controller == CustomerController.class || controller == CustomerInteractionController.class; }
+
     public void verify(RequestContext context, Response response, User actor) {
         Customer customer = customers.findById(ReplayResources.pathId(context, "id"))
                 .orElseThrow(() -> new AccessDeniedException("Клиент недоступен"));
+
         if (actor.getRole() != UserRole.TEAM_LEAD && !(actor.getRole() == UserRole.MANAGER
-                && actor.getId().equals(customer.getOwner().getId()))) throw new AccessDeniedException("Клиент недоступен");
+                && actor.getId().equals(customer.getOwner().getId())))
+            throw new AccessDeniedException("Клиент недоступен");
     }
 }

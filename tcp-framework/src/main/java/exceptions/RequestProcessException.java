@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Getter
-public class RequestProcessException extends RuntimeException {
+public class RequestProcessException extends FrameworkException {
     private final Integer code;
     private String description;
 

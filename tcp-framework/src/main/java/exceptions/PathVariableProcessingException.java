@@ -1,6 +1,6 @@
 package exceptions;
 
-public class PathVariableProcessingException extends RuntimeException {
+public class PathVariableProcessingException extends FrameworkException {
     public PathVariableProcessingException(String message) {
         super(message);
     }

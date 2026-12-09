@@ -11,23 +11,6 @@
 
 Gradle-модуль — единица сборки со своим `build.gradle.kts` и зависимостями; Java-пакет — пространство имён и расположение классов внутри исходных каталогов модуля. Функциональные области сервера — пакеты, а не отдельные приложения.
 
-## Куда помещать файлы
-
-В каждом модуле `src/main/java` содержит Java-пакеты и классы, `src/main/resources` — ресурсы приложения, `src/test/java` — тесты, `src/test/resources` — данные тестов. Создавайте пакет в IDEA через правую кнопку на `src/main/java` → **New → Package**, затем класс через **New → Java Class**. Тестовые пакеты создаются аналогично под `src/test/java`.
-
-- `common/src/main/java/crm/common/dto` и `protocol`: только общие DTO и контракты.
-- `tcp-framework/src/main/java`: исходники собственного TCP-фреймворка, с их реальной структурой пакетов.
-- `server/src/main/java/crm/server`: пакеты `config`, `auth`, `lead`, `customer`, `deal`, `task`, `interaction`, `notification`, `analytics`, `security`, `persistence`.
-- `client/src/main/java/crm/client`: контроллеры, модель сессии, сетевой слой и сервисы; FXML и CSS находятся в `client/src/main/resources/crm/client`.
-
-`.gitkeep` сохраняет пустые каталоги; при добавлении файлов его можно удалить. Для общей библиотеки используется `java-library`; `tcp-framework` зависит от `common`, сервер — от обоих, клиент — только от `common`. Зависимости объявляются в `build.gradle.kts` соответствующего модуля через каталог версий `gradle/libs.versions.toml`; после изменения выполните Reload All Gradle Projects. Используйте `implementation` для внутренних зависимостей, `api` для типов, являющихся частью открытого API библиотеки; для процессоров аннотаций используйте `annotationProcessor`, для зависимостей только времени выполнения — `runtimeOnly`.
-
-## Перенос TCP-фреймворка
-
-Пример: существующий файл `старый-проект/src/main/java/org/example/net/Router.java` содержит строку `package org.example.net;`. Его место здесь — `tcp-framework/src/main/java/org/example/net/Router.java`. В IDEA откройте исходный проект или найдите файл в проводнике; в целевом проекте в окне Project раскройте `tcp-framework/src/main/java`, создайте пакет `org.example.net` через **New → Package**, затем скопируйте `Router.java` в этот пакет. Скопируйте остальные связанные исходники и ресурсы в соответствующие каталоги, сохраняя структуру пакетов. Проверьте импорты и добавьте действительно необходимые зависимости в `tcp-framework/build.gradle.kts`, затем обновите Gradle. Исходный код фреймворка дорабатывается отдельно.
-
-Если путь соответствует существующему `package`, объявление менять не нужно. Если сознательно переименовываете пакет, используйте **Refactor → Rename/Move** в IDEA и проверьте все импорты и ссылки. Не переносите файл в `crm.tcp-framework`: дефис недопустим в имени Java-пакета. Не подменяйте маршрутизацию TCP средствами MVC; собственный DI-контейнер не используется.
-
 ## PostgreSQL и настройки
 
 `config/server.properties.example` и `config/client.properties.example` — шаблоны. Локальные файлы в `config` исключены из Git. В `config/server.local.properties` укажите `db.url`, `db.username`, `db.password`, `db.driver` и `db.pool.maximumSize`; пароль и ключи не добавляйте в Git. `PersistenceConfig` читает файл при регистрации в Spring Context и настраивает HikariCP, Hibernate и Spring Data JPA. Файл по умолчанию ищется относительно рабочего каталога приложения (`config/server.local.properties`); задача `:server:run` использует корень проекта как рабочий каталог. Для другого пути передайте JVM-параметр `-Dcrm.config=C:/path/server.local.properties`. Системные свойства имеют приоритет над одноимёнными значениями файла.
@@ -70,9 +53,3 @@ Spring Security проверяет JWT и сессию перед создани
 ```
 
 `build` компилирует имеющиеся исходники и запускает имеющиеся тесты. Сервер после подготовки базы и ключей запускается через задачу `server → application → run` в IDEA или командой `.\\gradlew.bat :server:run`. Клиент запускается командой `.\gradlew.bat :client:run`; подробности находятся в [README клиента](client/README.md). Задачи дистрибутива предоставляет плагин application. JavaFX загружается Gradle-плагином с нативными библиотеками для платформы, ручная установка SDK в проект не нужна.
-
-## Выбор версий
-
-Точные прямые версии указаны в `gradle/libs.versions.toml`, версия Gradle — в `gradle/wrapper/gradle-wrapper.properties`. JavaFX 21 выбран вместо 24, поскольку [JavaFX 24 требует JDK 22](https://openjfx.io/highlights/24/), а проект использует JDK 21. [Spring 7 поддерживает Hibernate ORM 7](https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/orm/jpa/hibernate/package-summary.html); [Hibernate ORM 7.1](https://hibernate.org/orm/releases/7.1/) совместим с Java 21 и Persistence 3.2, а [Hibernate Validator 9.0](https://hibernate.org/community/integrations/) — с Validation 3.1. Для стандартной интерполяции сообщений валидатора включена реализация Jakarta EL. Security core, crypto и JOSE используются без веб-стека; RS256, аутентификация и авторизация настроены в серверном приложении.
-
-Spring Data JPA 4.0.1 использует Spring Framework 7.0.2; Hibernate ORM 7.1.11.Final соответствует версии в метаданных Spring Data JPA. HikariCP 7.0.2 управляет пулом соединений. Репозитории и сущности сканируются внутри `crm.server`.

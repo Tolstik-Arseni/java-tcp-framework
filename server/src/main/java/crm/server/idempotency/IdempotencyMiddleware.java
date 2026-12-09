@@ -21,6 +21,7 @@ public class IdempotencyMiddleware implements Middleware {
     public Response handle(RequestContext context, MiddlewareChain chain) {
         if (!MUTATING.contains(context.getType()) || context.getMatchResult().handlerMethod().sourceMethod().isAnnotationPresent(PublicRoute.class))
             return chain.proceed(context);
+
         return service.execute(context, chain);
     }
 }

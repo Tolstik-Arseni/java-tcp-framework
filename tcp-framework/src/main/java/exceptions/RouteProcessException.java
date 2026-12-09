@@ -1,6 +1,6 @@
 package exceptions;
 
-public class RouteProcessException extends RuntimeException {
+public class RouteProcessException extends FrameworkException {
     public RouteProcessException(String message) {
         super(message);
     }

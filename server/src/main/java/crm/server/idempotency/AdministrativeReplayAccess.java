@@ -17,6 +17,7 @@ public class AdministrativeReplayAccess implements ReplayAccessVerifier {
     }
     public void verify(RequestContext context, Response response, User actor) {
         if (context.getMatchResult().handlerMethod().sourceMethod().getDeclaringClass() != AuthController.class
-                && actor.getRole() != UserRole.ADMIN) throw new AccessDeniedException("Доступно только администратору");
+                && actor.getRole() != UserRole.ADMIN)
+            throw new AccessDeniedException("Доступно только администратору");
     }
 }
