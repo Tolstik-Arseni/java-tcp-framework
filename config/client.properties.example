@@ -1,4 +1,4 @@
-# Шаблон; автоматическая загрузка пока не реализована.
+# Шаблон: скопируйте в client.local.properties при необходимости изменить настройки.
 server.host=127.0.0.1
 server.port=9090
 client.socket.connectTimeoutMillis=5000
